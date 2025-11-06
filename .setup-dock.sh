@@ -1,9 +1,15 @@
 #!/bin/bash
 
-# Check if yq is installed (required for YAML parsing)
+# Check if required tools are installed
 if ! command -v yq &> /dev/null; then
     echo "Error: yq is not installed. Please install it first:"
     echo "brew install yq"
+    exit 1
+fi
+
+if ! command -v python3 &> /dev/null; then
+    echo "Error: python3 is not installed. Please install it first:"
+    echo "brew install python3"
     exit 1
 fi
 
@@ -56,29 +62,23 @@ backup_dock() {
     
     # Start building YAML structure
     echo "dock_apps:" > "$temp_file"
-    
-    # Debug output
-    echo "DEBUG: Starting dock backup process..." > /tmp/dock-debug.log
-    echo "DEBUG: PlistBuddy output for persistent-apps:" >> /tmp/dock-debug.log
-    /usr/libexec/PlistBuddy -c "Print persistent-apps:" "$temp_plist" >> /tmp/dock-debug.log 2>&1
-    
+
     # Extract app entries using PlistBuddy
     local app_count=$(/usr/libexec/PlistBuddy -c "Print persistent-apps:" "$temp_plist" 2>/dev/null | grep -c "_CFURLString")
-    echo "DEBUG: Found $app_count apps" >> /tmp/dock-debug.log
     
     if [ "$app_count" -gt 0 ]; then
         for ((i=0; i<$app_count; i++)); do
             local app_path=$(/usr/libexec/PlistBuddy -c "Print persistent-apps:${i}:tile-data:file-data:_CFURLString" "$temp_plist" 2>/dev/null)
             
-            if [ ! -z "$app_path" ] && [[ "$app_path" == *.app* ]]; then
+            if [ -n "$app_path" ] && [[ "$app_path" == *.app* ]]; then
                 # Remove file:// prefix and decode URL encoding
                 app_path=$(echo "$app_path" | sed 's|^file://||' | python3 -c 'import sys, urllib.parse; print(urllib.parse.unquote(sys.stdin.read().strip()))')
-                local app_name=$(get_app_name "$app_path")
+                local app_name
+                app_name=$(get_app_name "$app_path")
                 echo "  - name: \"$app_name\"" >> "$temp_file"
                 echo "    path: \"$app_path\"" >> "$temp_file"
                 echo "    position: $((i+1))" >> "$temp_file"
                 echo "" >> "$temp_file"
-                echo "DEBUG: Added app: $app_name at $app_path" >> /tmp/dock-debug.log
             fi
         done
     fi
@@ -97,9 +97,8 @@ backup_dock() {
     # Clean up temporary files
     rm "$temp_file"
     rm "$temp_plist"
-    
+
     echo "Backup complete! Current dock configuration has been saved to $output_file"
-    echo "DEBUG: Backup process completed" >> /tmp/dock-debug.log
 }
 
 # Function to reset the dock
@@ -112,8 +111,13 @@ reset_dock() {
 apply_dock_settings() {
     local config_file="$1"
     echo "Applying dock settings..."
-    
+
     # Get settings from YAML
+    local minimize_effect
+    local magnification
+    local magnification_size
+    local icon_size
+    local autohide
     minimize_effect=$(yq eval '.settings.minimize_effect' "$config_file")
     magnification=$(yq eval '.settings.magnification' "$config_file")
     magnification_size=$(yq eval '.settings.magnification_size' "$config_file")
@@ -169,12 +173,15 @@ apply_configuration() {
     
     # Reset the dock first
     reset_dock
-    
+
     # Get the number of apps in the configuration
+    local num_apps
+    local app_path
+    local app_name
     num_apps=$(yq eval '.dock_apps | length' "$config_file")
-    
+
     # Read and process each app from the configuration
-    for ((i=0; i<$num_apps; i++)); do
+    for ((i=0; i<num_apps; i++)); do
         app_path=$(yq eval ".dock_apps[$i].path" "$config_file")
         app_name=$(yq eval ".dock_apps[$i].name" "$config_file")
         echo "Processing $app_name..."

@@ -69,12 +69,12 @@ switch (uname)
 		eval (/home/linuxbrew/.linuxbrew/bin/brew shellenv)
 end
 
-if which asdf > /dev/null; status --is-interactive; and source (brew --prefix asdf)/asdf.fish; end
-if which direnv > /dev/null; direnv hook fish | source; end
-if which goenv > /dev/null; status --is-interactive; and source (goenv init -|psub); end
-if which rbenv > /dev/null; status --is-interactive; and source (rbenv init -|psub); end
-if which swiftenv > /dev/null; status --is-interactive; and source (swiftenv init -|psub); end
-if which pyenv > /dev/null; status is-login; and pyenv init --path | source; end
+if command -q asdf; status --is-interactive; and source (brew --prefix asdf)/asdf.fish; end
+if command -q direnv; direnv hook fish | source; end
+if command -q goenv; status --is-interactive; and source (goenv init -|psub); end
+if command -q rbenv; status --is-interactive; and source (rbenv init -|psub); end
+if command -q swiftenv; status --is-interactive; and source (swiftenv init -|psub); end
+if command -q pyenv; status is-login; and pyenv init --path | source; end
 
 fish_add_path /usr/local/opt/binutils/bin
 
