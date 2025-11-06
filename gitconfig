@@ -3,7 +3,7 @@
 	email = fabio@rapposelli.org
 	quotepath = false
 	whitespace=fix,-indent-with-non-tab,trailing-space,cr-at-eol
-	signingkey = /Users/fabio/.ssh/id_ed25519_sk_rk_GitSignature.pub
+	signingkey = ~/.ssh/id_ed25519_sk_rk_GitSignature.pub
 [color]
 	ui = true
 [color "branch"]
@@ -23,9 +23,7 @@
 	branch = magenta
 [core]
 	editor = code --wait
-	excludesfile = /Users/fabio/.gitignore_global
-[interactive]
-	diffFilter = delta --color-only
+	excludesfile = ~/.gitignore_global
 [credential]
 	helper = osxkeychain
 [filter "lfs"]
@@ -101,7 +99,7 @@
 	program = gpg
 	format = ssh
 [commit]
-	template = /Users/fabio/.stCommitMsg
+	template = ~/.stCommitMsg
 [delta]
 	side-by-side = true
 [credential "https://github.com"]

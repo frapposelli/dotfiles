@@ -1,19 +1,19 @@
 function sysupdate
-  if command -s toilet > /dev/null; toilet -f pagga "sysupdate"; end
+  if command -q toilet; toilet -f pagga "sysupdate"; end
   sudo -v
-  if command -s git > /dev/null; and test -d $HOME/.dotfiles
-	if command -s toilet > /dev/null
+  if command -q git; and test -d $HOME/.dotfiles
+	if command -q toilet
 		toilet -f wideterm "* updating dotfiles"
 	end
 	cd $HOME/.dotfiles
 	git pull
-	if command -s rcup > /dev/null
+	if command -q rcup
 		rcup -t mac -t fish -t vim -t ssh -t tmux
 	end
 	cd -
   end
-  if command -s brew > /dev/null
-	if command -s toilet > /dev/null
+  if command -q brew
+	if command -q toilet
 		toilet -f wideterm "* updating homebrew"
 	end
 	brew bundle --global -q
@@ -25,7 +25,7 @@ end
 
 function sysupdate_and_die
   sysupdate
-  if command -s toilet > /dev/null;toilet -f pagga "shutting down system"; end
+  if command -q toilet; toilet -f pagga "shutting down system"; end
   graceful_shutdown
 end
 
