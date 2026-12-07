@@ -13,6 +13,13 @@
 
 setupVersion: 3
 
+# Hide the model's thinking/reasoning blocks from the transcript.
+# Display only — the model still thinks (and pays for those tokens);
+# for a per-run override use `omp --hide-thinking`. To actually stop
+# reasoning, pin a thinking level instead (e.g. a `:off`/`:minimal`
+# suffix on the model selector or defaultThinkingLevel).
+hideThinkingBlock: true
+
 # Point the default model at the invidia box over Tailscale.
 # Left commented so invidia itself keeps using its local llama.cpp
 # provider; enable it via a machine.yml overlay on remote machines
