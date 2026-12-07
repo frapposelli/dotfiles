@@ -1,0 +1,22 @@
+# omp user-level settings — shared across machines via this repo.
+#
+# Machine-local state (agent.db, sessions/, caches) lives in
+# ~/.omp/agent/ and is never committed.
+#
+# Per-machine overrides: set PI_CONFIG_FILES in your shell rc to point
+# at an untracked file; it loads as an overlay after this one:
+#   export PI_CONFIG_FILES="$HOME/.config/omp/machine.yml"
+#
+# Caution: runtime config changes (/model, /settings, /modelpreset)
+# write to this file, so they propagate to every machine. Use the
+# PI_CONFIG_FILES overlay for choices that should stay local.
+
+setupVersion: 3
+
+# Point the default model at the invidia box over Tailscale.
+# Left commented so invidia itself keeps using its local llama.cpp
+# provider; enable it via a machine.yml overlay on remote machines
+# (or uncomment here if every machine, invidia included, should go
+# through the tailnet route).
+#modelRoles:
+#   default: invidia/qwen4-35b-a3b

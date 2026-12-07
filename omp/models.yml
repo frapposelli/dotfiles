@@ -1,0 +1,44 @@
+# Custom providers for omp — synced across machines.
+# This file lives at ~/.omp/agent/models.yml on every machine.
+
+providers:
+  invidia:
+    # Tailscale address of the invidia box (llama-server, port 8080).
+    # With MagicDNS enabled, http://invidia:8080/v1 also works and
+    # survives node rebuilds better than the raw IP.
+    baseUrl: http://100.75.9.44:8080/v1
+    # Resolved as an environment variable name first. Export it in your
+    # shell rc on every machine:
+    #   export INVIDIA_API_KEY='<first line of invidia's api-keys.txt>'
+    # If the variable is unset, omp sends this literal string as the
+    # token and the server replies 401 — always export it before launch.
+    apiKey: INVIDIA_API_KEY
+    authHeader: true
+    api: openai-completions
+    models:
+      # llama-server ignores the request's model field (verified), so a
+      # clean id works even though /v1/models reports the gguf path.
+      - id: qwen4-35b-a3b
+        name: Qwen4-35B-A3B (invidia)
+        api: openai-completions
+        reasoning: true
+        input: [text]
+        contextWindow: 130000 # server runs -c 130000 --parallel 1
+        maxTokens: 32768
+        cost: # local box: nothing costs anything
+          input: 0
+          output: 0
+          cacheRead: 0
+          cacheWrite: 0
+        compat:
+          supportsReasoningEffort: true
+          # Qwen4's chat template accepts only low|high|xhigh.
+          # Verified against the live server: medium -> HTTP 400.
+          reasoningEffortMap:
+            minimal: low
+            medium: high
+            max: xhigh
+          # For a real thinking-off switch (--thinking off would send
+          # chat_template_kwargs.enable_thinking=false, verified
+          # working on the server), uncomment:
+          # thinkingFormat: qwen-chat-template
