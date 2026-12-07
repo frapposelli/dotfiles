@@ -1,1 +1,3 @@
 fishd.*
+*.bak
+.DS_Store
