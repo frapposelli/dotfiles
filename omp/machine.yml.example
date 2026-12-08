@@ -1,0 +1,15 @@
+# Per-machine omp overlay — machine-local choices, never synced.
+#
+# Setup on a remote machine:
+#   1. clone/pull this dotfiles repo, then:  sh ~/.dotfiles/omp/bootstrap.sh
+#   2. cp ~/.dotfiles/omp/machine.yml.example ~/.config/omp/machine.yml
+#   3. in your shell rc (~/.bashrc is machine-local and not synced):
+#        export PI_CONFIG_FILES="$HOME/.config/omp/machine.yml"
+#        export INVIDIA_API_KEY='<first line of invidia:~/.config/llama-server/api-keys.txt>'
+#
+# The overlay loads after the shared ~/.omp/agent/config.yml and wins
+# conflicts. invidia itself needs no overlay — it keeps its local
+# llama.cpp provider as the default model.
+
+modelRoles:
+  default: invidia/qwen4-35b-a3b
