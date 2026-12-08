@@ -36,4 +36,5 @@ done
 
 echo
 echo "Portable omp config now lives in $REPO"
-echo "Reminder: export INVIDIA_API_KEY in your shell rc (see models.yml)."
+echo "Remote machines: copy omp/machine.yml.example to ~/.config/omp/machine.yml,"
+echo "export PI_CONFIG_FILES and INVIDIA_API_KEY in your shell rc (see models.yml)."

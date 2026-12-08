@@ -6,6 +6,8 @@
 # Per-machine overrides: set PI_CONFIG_FILES in your shell rc to point
 # at an untracked file; it loads as an overlay after this one:
 #   export PI_CONFIG_FILES="$HOME/.config/omp/machine.yml"
+# Example overlay (remote machines defaulting to the invidia tailnet
+# route): omp/machine.yml.example in this repo.
 #
 # Caution: runtime config changes (/model, /settings, /modelpreset)
 # write to this file, so they propagate to every machine. Use the
