@@ -55,12 +55,13 @@ Machine-specific or machine-written files are deliberately not tracked: `~/.conf
 
 `omp/` is not linked by rcm (see `EXCLUDES`); `rcup` calls its setup through `hooks/post-up`.
 
-- **`omp/config.yml`**: shared settings for the default profile. `omp/bootstrap.sh` links it into `~/.omp/agent` and seeds `AGENTS.md` and `models.yml` from the `*.example` files. Those two are machine-specific: edit your copies.
 - **`omp/cubbit-harness`**: git submodule of the private `cubbit/harness`. Without access it can't be fetched; setup then skips the profiles. With access: `git submodule update --init`. Update it with `git -C omp/cubbit-harness pull --ff-only`, `sh omp/setup-profiles.sh`, then commit the new pointer.
+- **`omp/machines/`**: machine-local files, never applied by `rcup`. `sh omp/setup-profiles.sh --machine <name>` copies `machines/<name>/*.example` once into each profile (`AGENTS.md` everywhere, `models.yml` only into `o`; cubbit's belongs to the harness). `invidia/` is the inference box's own `AGENTS.md`; `remote/` has the Tailscale provider and the `machine.yml` overlay for other machines. Edit your copies.
 - **`omp/setup-profiles.sh`**: creates two isolated profiles and the `o` shell alias.
   - `cubbit`: upstream installer, untouched, plus the personal plugins.
   - `o`: Anthropic models (Haiku smol, Sonnet default, Opus advisor, advisor always on), autorouter disabled, the same plugins as `cubbit`.
 - **`omp/personal/`**: my overlay: the `o` profile config and the `fabio-review` plugin (`frapposelli/fabio-review-skill`, pinned).
+- **`omp/personal/honcho/`**: my [Honcho](https://honcho.dev) second brain, installed into both profiles and never into the upstream harness. `mcp.json` is seeded once; `index.ts` is the `honcho-memory` extension, kept in sync, which records every exchange under the agent peer `omp-<profile>` (`omp-o`, `omp-cubbit`). Each profile needs a one-time OAuth login: start it, then `/mcp` and authenticate `honcho`. Until then nothing is recorded.
 - `o` has its own login: run `o`, then `/login`, or export `ANTHROPIC_API_KEY`.
 
 ## Forking notes

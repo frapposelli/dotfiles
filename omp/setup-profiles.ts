@@ -4,12 +4,14 @@
 // Runs on the Bun embedded in omp: BUN_BE_BUN=1 omp setup-profiles.ts [--force]
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const here = import.meta.dir;
 const upstream = join(here, "cubbit-harness");
 const personal = join(here, "personal");
 const force = process.argv.includes("--force");
+const machineAt = process.argv.indexOf("--machine");
+const machine = machineAt >= 0 ? process.argv[machineAt + 1] : undefined;
 
 const env = { ...process.env };
 delete env.BUN_BE_BUN; // children must be the real omp
@@ -56,9 +58,47 @@ function installPlugins(omp: string[], catalog: Catalog, names?: string[]): void
 	}
 }
 
+// Honcho second brain, for every profile (personal/honcho, never part of the upstream harness):
+//   mcp.json:  copied once (omp may rewrite it). Its OAuth login lives in the profile's agent.db: run the profile, then /mcp, once.
+//   index.ts:  the recorder extension, kept in sync with the repo copy. It names its agent peer after the profile directory.
+function seedHoncho(agentDir: string): void {
+	mkdirSync(agentDir, { recursive: true });
+	const mcp = join(agentDir, "mcp.json");
+	if (!existsSync(mcp)) {
+		copyFileSync(join(personal, "honcho/mcp.json"), mcp);
+		console.log(`wrote ${mcp}`);
+	}
+	const src = join(personal, "honcho/index.ts");
+	const dst = join(agentDir, "extensions/honcho-memory/index.ts");
+	mkdirSync(dirname(dst), { recursive: true });
+	if (!existsSync(dst) || readFileSync(dst, "utf8") !== readFileSync(src, "utf8")) {
+		copyFileSync(src, dst);
+		console.log(`wrote ${dst}`);
+	}
+}
+
+// Machine-local files, only with --machine <name>: machines/<name>/<file>.example is copied once to <file> in the profile
+// (edit the copy; it is never overwritten). cubbit's models.yml belongs to the harness and is replaced on every install, so
+// profiles that don't own it get AGENTS.md only.
+function seedMachine(agentDir: string, harnessOwnsModels: boolean): void {
+	if (!machine) return;
+	const dir = join(here, "machines", machine);
+	if (!existsSync(dir)) throw new Error(`no such machine: ${dir}`);
+	for (const name of ["AGENTS.md", ...(harnessOwnsModels ? [] : ["models.yml"])]) {
+		const src = join(dir, `${name}.example`);
+		const dst = join(agentDir, name);
+		if (!existsSync(src) || existsSync(dst)) continue;
+		copyFileSync(src, dst);
+		console.log(`seeded ${dst} from ${machine}/${name}.example: edit it for this machine`);
+	}
+}
+
 // cubbit: upstream installer as shipped (prompts for the Mimir key on a terminal).
 console.log("== cubbit");
 if (output([join(upstream, "bin/cubbit-harness"), "install", ...(force ? ["--force"] : [])], true).code !== 0) throw new Error("cubbit-harness install failed");
+const cubbitDir = join(homedir(), ".omp", "profiles", "cubbit", "agent");
+seedHoncho(cubbitDir);
+seedMachine(cubbitDir, true);
 const cubbit = ["omp", "--profile", "cubbit"];
 registerMarketplace(cubbit, personal, personalCatalog.name);
 installPlugins(cubbit, personalCatalog);
@@ -75,6 +115,8 @@ for (const name of ["config.yml", "autorouter.json"]) {
 	copyFileSync(src, dst);
 	console.log(`wrote ${dst}`);
 }
+seedHoncho(agentDir);
+seedMachine(agentDir, false);
 const o = ["omp", "--profile", "o"];
 registerMarketplace(o, upstream, upstreamCatalog.name);
 for (const extra of extraMarketplaces) registerMarketplace(o, extra, "");

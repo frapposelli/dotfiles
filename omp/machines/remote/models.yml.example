@@ -1,5 +1,6 @@
 # Custom providers for omp — synced across machines.
-# Copy to ~/.omp/agent/models.yml and adapt (omp/bootstrap.sh does this once).
+# For machines that reach the inference box over Tailscale: `sh omp/setup-profiles.sh --machine remote` copies it
+# once to the `o` profile's models.yml; edit the copy. (cubbit's models.yml belongs to the harness.)
 
 providers:
   invidia:

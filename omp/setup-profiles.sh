@@ -1,6 +1,6 @@
 #!/bin/sh
 # Sets up the omp profiles `cubbit` (upstream cubbit/harness, private submodule) and `o` (personal), plus the `o` alias.
-# Independent of bootstrap.sh, which links the default profile's config. Idempotent. Pass --force to reset seeded config.
+# Idempotent. Pass --force to reset seeded config; --machine <name> also seeds machines/<name>/*.example (see README).
 # Update upstream:  git -C cubbit-harness pull --ff-only && git add cubbit-harness && sh setup-profiles.sh
 set -eu
 

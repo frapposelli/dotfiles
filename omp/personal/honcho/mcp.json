@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "honcho": {
+      "type": "http",
+      "url": "https://honcho-mcp.rapposelli.org/mcp",
+      "timeout": 100000
+    }
+  }
+}
