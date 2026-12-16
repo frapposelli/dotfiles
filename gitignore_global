@@ -34,3 +34,5 @@ node_modules
 ### test files
 frapposelli-test.*
 
+
+**/.claude/settings.local.json
