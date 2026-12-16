@@ -39,7 +39,6 @@ rcm links `tag-<name>/` only when `<name>` is in `TAGS` ([`rcrc`](rcrc)); files 
 | `tag-mac/` | `Brewfile`, `macos` defaults script, WezTerm and iTerm2 config |
 | `tag-ssh/` | `~/.ssh/config`. Mine: hosts and key names are specific to my machines |
 | `tag-tmux/`, `tigrc` | tmux and tig |
-| `tag-vim/` | `vimrc` plus a vendored snapshot of [amix/vimrc](https://github.com/amix/vimrc) in `vim_runtime/` (about 97% of the files here; plugins carry their own licenses) |
 | `gitconfig`, `gitignore_global` | Git. Needs `delta`, `git-lfs`, `gh`, an SSH signing key and `~/.stCommitMsg` (not included); remove the `-S` from the `ci`, `cm`, `cma`, `ca` aliases if you don't sign |
 | `rcrc` | rcm config: tags and excludes |
 | `setup/` | Not linked. `mac.sh` (bootstrap), `dock.sh` (back up/apply the Dock from `dock-config.yml`), `detect-mac-type.sh` |
