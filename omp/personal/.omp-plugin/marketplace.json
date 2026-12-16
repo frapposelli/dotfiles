@@ -1,0 +1,13 @@
+{
+	"name": "fabio",
+	"owner": { "name": "Fabio Rapposelli" },
+	"metadata": { "description": "Personal omp plugins" },
+	"plugins": [
+		{
+			"name": "fabio-review",
+			"description": "Code reviews in Fabio Rapposelli's voice (frapposelli/fabio-review-skill @ 3d181fa)",
+			"version": "3d181fa",
+			"source": "./plugins/fabio-review"
+		}
+	]
+}

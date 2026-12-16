@@ -1,0 +1,83 @@
+// Sets up two omp profiles from the upstream cubbit/harness submodule plus ./personal.
+//   cubbit: upstream's own installer, untouched, then the personal plugins on top.
+//   o:      personal config (./personal/profiles/o), upstream's plugin catalog, then the personal plugins.
+// Runs on the Bun embedded in omp: BUN_BE_BUN=1 omp setup-profiles.ts [--force]
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
+const here = import.meta.dir;
+const upstream = join(here, "cubbit-harness");
+const personal = join(here, "personal");
+const force = process.argv.includes("--force");
+
+const env = { ...process.env };
+delete env.BUN_BE_BUN; // children must be the real omp
+const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
+
+interface Catalog {
+	name: string;
+	plugins: { name: string; version: string }[];
+}
+const upstreamCatalog = readJson<Catalog>(join(upstream, ".omp-plugin/marketplace.json"));
+const personalCatalog = readJson<Catalog>(join(personal, ".omp-plugin/marketplace.json"));
+const extraMarketplaces = readJson<{ marketplaces: string[] }>(join(upstream, "harness.json")).marketplaces;
+
+function output(cmd: string[], inherit = false): { out: string; code: number } {
+	const r = Bun.spawnSync(cmd, { env, ...(inherit ? { stdio: ["inherit", "inherit", "inherit"] as const } : { stdout: "pipe", stderr: "pipe" }) });
+	return { out: `${r.stdout ?? ""}${r.stderr ?? ""}`.trim(), code: r.exitCode };
+}
+function run(cmd: string[]): string {
+	const { out, code } = output(cmd);
+	if (code !== 0) throw new Error(`${cmd.join(" ")} exited ${code}\n${out}`);
+	return out;
+}
+
+function registerMarketplace(omp: string[], source: string, name: string): void {
+	const added = output([...omp, "plugin", "marketplace", "add", source]).out;
+	if (added.includes("Added marketplace")) console.log(`added marketplace ${source}`);
+	else if (!added.includes("already exists")) throw new Error(added);
+	else if (name) run([...omp, "plugin", "marketplace", "update", name]); // refresh a local checkout that moved
+}
+
+function installPlugins(omp: string[], catalog: Catalog, names?: string[]): void {
+	const list = JSON.parse(run([...omp, "plugin", "list", "--json"])) as { marketplace: { id: string; entries: { version: string }[] }[] };
+	const installed = new Map(list.marketplace.map((p) => [p.id, p.entries[0].version]));
+	for (const plugin of catalog.plugins.filter((p) => !names || names.includes(p.name))) {
+		const id = `${plugin.name}@${catalog.name}`;
+		const have = installed.get(id);
+		if (have === plugin.version) {
+			console.log(`ok ${id} ${have}`);
+			continue;
+		}
+		const { out } = output([...omp, "plugin", "install", "--force", id]);
+		if (!out.includes("Installed")) throw new Error(out);
+		console.log(have ? `upgraded ${id} ${have} -> ${plugin.version}` : `installed ${id} ${plugin.version}`);
+	}
+}
+
+// cubbit: upstream installer as shipped (prompts for the Mimir key on a terminal).
+console.log("== cubbit");
+if (output([join(upstream, "bin/cubbit-harness"), "install", ...(force ? ["--force"] : [])], true).code !== 0) throw new Error("cubbit-harness install failed");
+const cubbit = ["omp", "--profile", "cubbit"];
+registerMarketplace(cubbit, personal, personalCatalog.name);
+installPlugins(cubbit, personalCatalog);
+
+// o: seeded config (copied once; --force replaces), same plugins as upstream, plus the personal ones.
+console.log("\n== o");
+const agentDir = join(homedir(), ".omp", "profiles", "o", "agent");
+mkdirSync(agentDir, { recursive: true });
+for (const name of ["config.yml", "autorouter.json"]) {
+	const src = join(personal, "profiles/o", name);
+	const dst = join(agentDir, name);
+	if (existsSync(dst) && !force) continue;
+	if (existsSync(dst)) copyFileSync(dst, `${dst}.${new Date().toISOString().replace(/[:.]/g, "-")}.bak`);
+	copyFileSync(src, dst);
+	console.log(`wrote ${dst}`);
+}
+const o = ["omp", "--profile", "o"];
+registerMarketplace(o, upstream, upstreamCatalog.name);
+for (const extra of extraMarketplaces) registerMarketplace(o, extra, "");
+registerMarketplace(o, personal, personalCatalog.name);
+installPlugins(o, upstreamCatalog);
+installPlugins(o, personalCatalog);

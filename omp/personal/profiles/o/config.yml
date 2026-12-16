@@ -1,0 +1,11 @@
+modelRoles:
+  default: anthropic/claude-sonnet-5-5
+  smol: anthropic/claude-haiku-5-5
+  advisor: anthropic/claude-opus-5-5
+advisor:
+  enabled: true
+hideThinkingBlock: true
+composer:
+  shape: claude
+display:
+  toolActivity: concise
