@@ -1,12 +1,12 @@
 # Custom providers for omp — synced across machines.
-# This file lives at ~/.omp/agent/models.yml on every machine.
+# Copy to ~/.omp/agent/models.yml and adapt (omp/bootstrap.sh does this once).
 
 providers:
   invidia:
     # Tailscale address of the invidia box (llama-server, port 8080).
     # With MagicDNS enabled, http://invidia:8080/v1 also works and
     # survives node rebuilds better than the raw IP.
-    baseUrl: http://100.75.9.44:8080/v1
+    baseUrl: http://<tailscale-ip-of-inference-box>:8080/v1
     # Resolved as an environment variable name first. Export it in your
     # shell rc on every machine:
     #   export INVIDIA_API_KEY='<first line of invidia's api-keys.txt>'

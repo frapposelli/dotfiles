@@ -1,3 +1,5 @@
 fishd.*
 *.bak
 .DS_Store
+# machine-written by fish; never share between machines
+fish_variables
