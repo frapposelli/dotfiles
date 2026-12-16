@@ -2,7 +2,7 @@ Host *
   StrictHostKeyChecking no
   PubkeyAcceptedAlgorithms +ssh-rsa
 Host invidia 192.168.66.143
-  IdentityFile ~/.ssh/id_ed25519_sk_rk_Invidia
+  IdentityFile ~/.ssh/id_ed25519_sk_rk_GitHub
   User fabio
 Host gitea gitea.rapposelli.org
   IdentityFile ~/.ssh/id_ed25519_sk_rk_Home
