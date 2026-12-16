@@ -14,7 +14,7 @@ if ! command -v python3 &> /dev/null; then
 fi
 
 # Default config file location
-CONFIG_FILE="dock-config.yml"
+CONFIG_FILE="$(cd "$(dirname "$0")" && pwd)/dock-config.yml"
 
 # Function to show usage
 show_usage() {

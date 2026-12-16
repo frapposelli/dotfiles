@@ -8,7 +8,7 @@ function sysupdate
 	cd $HOME/.dotfiles
 	git pull
 	if command -q rcup
-		rcup -t mac -t fish -t vim -t ssh -t tmux
+		rcup
 	end
 	cd -
   end

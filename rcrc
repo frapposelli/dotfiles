@@ -1,3 +1,3 @@
-TAGS="fish mac mutt ssh tmux vim"
-EXCLUDES="README.md LICENSE omp"
+TAGS="fish mac ssh tmux vim"
+EXCLUDES="README.md LICENSE omp setup"
 DOTFILES_DIRS="$HOME/.dotfiles"

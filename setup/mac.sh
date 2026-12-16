@@ -82,7 +82,7 @@ else
 fi
 
 fancy_echo "Applying RC files"
-env "RCRC=$HOME/.dotfiles/rcrc" rcup -t mac -t fish -t ssh -t tmux -t vim
+env "RCRC=$HOME/.dotfiles/rcrc" rcup
 
 fancy_echo "Installing bundle"
 brew bundle install --file "$HOME/.Brewfile"
