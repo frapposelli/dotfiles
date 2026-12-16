@@ -10,7 +10,7 @@ These are personal and macOS (Apple silicon) first. Read before running anything
 curl -fsSL https://raw.githubusercontent.com/frapposelli/dotfiles/master/setup/mac.sh | bash
 ```
 
-[`setup/mac.sh`](setup/mac.sh) installs Homebrew, fish and rcm, clones this repo to `~/.dotfiles`, runs `rcup`, installs [`tag-mac/Brewfile`](tag-mac/Brewfile), the fish plugins in `fish_plugins` (fisher, bobthefish) and the tool versions in `tag-fish/config/mise/config.toml` (mise: node, ruby). Read it first.
+[`setup/mac.sh`](setup/mac.sh) installs Homebrew, fish and rcm, clones this repo to `~/.dotfiles`, runs `rcup`, installs [`tag-mac/Brewfile`](tag-mac/Brewfile), the fish plugins in `fish_plugins` (bobthefish; fisher itself comes from the Brewfile) and the tool versions in `tag-fish/config/mise/config.toml` (mise: node, ruby). Read it first.
 
 ### Manual install
 

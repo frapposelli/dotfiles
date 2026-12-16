@@ -4,7 +4,15 @@ if command -q pyenv; status is-login; and pyenv init --path | source; end
 
 status is-interactive; or return
 
-# ssh-agent: macOS launchd provides SSH_AUTH_SOCK. Never start one per shell, they are never reaped.
+# ssh-agent: start the shared one (00-env.fish sets the socket) unless it already answers. ssh-add -l exits 2 when it
+# can't reach an agent; two shells racing is harmless, the loser's ssh-agent -a fails on the taken socket.
+if test "$SSH_AUTH_SOCK" = "$HOME/.ssh/agent.sock"
+	ssh-add -l >/dev/null 2>&1
+	if test $status -eq 2
+		rm -f $SSH_AUTH_SOCK
+		ssh-agent -a $SSH_AUTH_SOCK >/dev/null
+	end
+end
 
 set -g fish_key_bindings fish_vi_key_bindings
 set -g fish_bind_mode insert

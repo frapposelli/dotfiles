@@ -1,3 +1,6 @@
 [tools]
 node = "22"
 ruby = "3.2"
+# Global CLIs that used to live under nvm's node. @asyncapi/cli is not here: mise's npm backend refuses its current
+# dependency tree (rollup@2.80.0 trust downgrade); install it by hand once that is understood.
+"npm:wscat" = "latest"

@@ -15,6 +15,13 @@ set -gx HOMEBREW_CASK_OPTS --appdir=/Applications
 set -gx DOCKER_BUILDKIT 1
 set -gx COMPOSE_DOCKER_CLI_BUILD 1
 
+# One ssh-agent for every shell, on a fixed socket (started by config.fish). The PATH one is Homebrew's OpenSSH, which
+# has FIDO support, so it can hold the -sk keys that `git commit -S` signs with; launchd's agent is not relied on for
+# that. Not over ssh, where the forwarded agent is the one to use.
+if test (uname) = Darwin; and not set -q SSH_CONNECTION
+	set -gx SSH_AUTH_SOCK $HOME/.ssh/agent.sock
+end
+
 # fish_add_path -g: idempotent and per process. A later call wins over an earlier one; within one call, left to right.
 switch (uname)
 	case Darwin
