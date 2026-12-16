@@ -97,7 +97,6 @@
 	rebase = true
 [fetch]
 	prune = true
-	pruneTags = true
 [rebase]
 	autoStash = true
 	autoSquash = true
