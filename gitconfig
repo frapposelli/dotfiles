@@ -32,7 +32,7 @@
 	process = git-lfs filter-process
 	required = true
 [branch]
-	autosetuprebase = always
+	sort = -committerdate
 [pager]
     diff = delta
     show = delta
@@ -51,9 +51,6 @@
   r = reset
   cp = cherry-pick
   gr = grep -Ii
-  diff = diff --word-diff
-  branch = branch -ra
-  grep = grep -Ii
   bra = branch -ra
   ai = add --interactive
   resign = commit --amend -S --no-edit
@@ -95,6 +92,23 @@
 [push]
 	default = simple
 	followTags = true
+	autoSetupRemote = true
+[pull]
+	rebase = true
+[fetch]
+	prune = true
+	pruneTags = true
+[rebase]
+	autoStash = true
+	autoSquash = true
+[rerere]
+	enabled = true
+[merge]
+	conflictStyle = zdiff3
+[diff]
+	algorithm = histogram
+[worktree]
+	guessRemote = true
 [gpg]
 	program = gpg
 	format = ssh
