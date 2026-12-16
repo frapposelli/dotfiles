@@ -1,0 +1,3 @@
+[submodule "omp/cubbit-harness"]
+	path = omp/cubbit-harness
+	url = https://github.com/cubbit/harness
