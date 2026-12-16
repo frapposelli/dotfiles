@@ -66,7 +66,7 @@ Machine-specific or machine-written files are deliberately not tracked: `~/.conf
 
 ## Forking notes
 
-- Replace the identity and keys in `gitconfig` and `tag-ssh/ssh/config`; `StrictHostKeyChecking no` in the latter is a convenience for my lab, not advice.
+- Replace the identity and keys in `gitconfig` and `tag-ssh/ssh/config`; the latter uses `StrictHostKeyChecking accept-new` (new hosts are trusted on first use, a changed key is refused: `ssh-keygen -R <host>` after a rebuild).
 - `tag-fish/config/fish/config.fish` assumes Homebrew and mise (node and ruby versions are in `tag-fish/config/mise/config.toml`); other tools are guarded with `command -q`.
 - The Brewfile is everything I have installed, including things you won't want.
 

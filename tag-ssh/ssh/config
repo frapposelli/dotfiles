@@ -1,6 +1,5 @@
 Host *
-  StrictHostKeyChecking no
-  PubkeyAcceptedAlgorithms +ssh-rsa
+  StrictHostKeyChecking accept-new
 Host invidia 192.168.66.143
   IdentityFile ~/.ssh/id_ed25519_sk_rk_GitHub
   User fabio
