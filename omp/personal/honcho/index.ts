@@ -69,14 +69,39 @@ export default function honchoMemory(pi: ExtensionAPI) {
   let sessionId: string | null = null;
   let session: string | null = null;
   let peerCard = "";
+  let cardLoaded = false; // an empty card is still a loaded one: don't ask again before every prompt
   let pendingPrompt = "";
   let warned = false;
+
+  // Status-bar segment: a nerd-font database glyph coloured by state, then how many exchanges were recorded this session
+  // ("login" when the OAuth sign-in is missing or expired, "!" on any other failure). omp draws it inside the status
+  // line only if the profile's statusLine lists the `status` segment (see personal/honcho/statusline.yml); otherwise it
+  // falls back to a footer row.
+  type State = "connecting" | "ready" | "recording" | "error" | "login";
+  const SGR: Record<State, string> = { connecting: "2", ready: "32", recording: "33", error: "31", login: "31" };
+  const GLYPH = "\uF1C0"; // nf-fa-database
+  let state: State = "connecting";
+  let recorded = 0;
+  type StatusUi = { setStatus?: (key: string, text: string | undefined) => void };
+  let ui: StatusUi | undefined;
+  const paint = () => {
+    const tail = state === "login" ? " login" : state === "error" ? " !" : recorded > 0 ? ` ${recorded}` : "";
+    ui?.setStatus?.("honcho", `\x1b[${SGR[state]}m${GLYPH}${tail}\x1b[0m`);
+  };
+  const setState = (next: State, ctx?: { ui?: StatusUi }) => {
+    state = next;
+    ui = ctx?.ui ?? ui;
+    paint();
+  };
+  // MCP errors are not always `instanceof Error` here, so read `message` structurally.
+  const messageOf = (e: unknown): string => (typeof e === "object" && e !== null && "message" in e ? String(e.message) : String(e));
+  // Unauthorised vs any other failure, for the colour and the "login" hint.
+  const failure = (e: unknown): State => (/401|invalid_token|unauthori[sz]ed|not authenticated/i.test(messageOf(e)) ? "login" : "error");
 
   const warn = (ctx: any, msg: string) => {
     if (warned) return;
     warned = true;
     ctx?.ui?.notify?.(`Honcho: ${msg}`, "warning");
-    ctx?.ui?.setStatus?.("honcho", "honcho: offline");
   };
 
   async function ensureSession(ctx: any) {
@@ -95,24 +120,48 @@ export default function honchoMemory(pi: ExtensionAPI) {
     return session;
   }
 
-  pi.on("session_start", async (_event, ctx) => {
-    session = null; // new / resumed / forked OMP session -> new Honcho session
-    warned = false;
+  // At session_start the MCP manager has not loaded its servers yet ("the server is not configured in this session"),
+  // so a first failure of that kind is retried for a while before it counts as one.
+  const notReadyYet = (e: unknown) => /not configured in this session|manager not ready/i.test(messageOf(e));
+
+  // retryAuth reconnects the server (a round trip through the OAuth gateway): fine once at session start, not before
+  // every prompt while signed out. After a /mcp sign-in the manager's connection is live, so a plain call works.
+  async function loadPeerCard(ctx: any, { attempt = 0, retryAuth = true } = {}): Promise<void> {
     try {
-      const raw = await honcho("get_peer_card", { peer_id: USER_PEER }, { retryAuth: true });
+      const raw = await honcho("get_peer_card", { peer_id: USER_PEER }, { retryAuth });
       try {
         const card = JSON.parse(raw);
         peerCard = Array.isArray(card) ? card.join("\n") : raw;
       } catch {
         peerCard = raw;
       }
-      // Silent on success: no status-bar line, no toast. Failures still surface once per session.
-    } catch (e: any) {
-      warn(ctx, `can't load peer card (${e?.message ?? e}). Continuing without memory.`);
+      cardLoaded = true;
+      setState("ready", ctx);
+      // Silent on success: no toast. Failures also surface once per session.
+    } catch (e: unknown) {
+      if (notReadyYet(e) && attempt < 10 && ctx?.setTimeout) {
+        setState("connecting", ctx);
+        ctx.setTimeout(() => loadPeerCard(ctx, { attempt: attempt + 1, retryAuth }), 1500);
+        return;
+      }
+      setState(failure(e), ctx);
+      warn(ctx, `can't load peer card (${messageOf(e)}). Continuing without memory.`);
     }
+  }
+
+  pi.on("session_start", async (_event, ctx) => {
+    session = null; // new / resumed / forked OMP session -> new Honcho session
+    warned = false;
+    recorded = 0;
+    peerCard = "";
+    cardLoaded = false;
+    setState("connecting", ctx);
+    await loadPeerCard(ctx);
   });
 
-  pi.on("before_agent_start", async (event: any) => {
+  pi.on("before_agent_start", async (event: any, ctx: any) => {
+    // Retry until a card has loaded: the server may have been slow to connect, or /mcp has signed in since.
+    if (!cardLoaded) await loadPeerCard(ctx, { retryAuth: false });
     pendingPrompt = event?.prompt ?? "";
     const rules = `
 ## Fabio's second brain (Honcho)
@@ -137,6 +186,7 @@ ${peerCard || "(unavailable)"}
       const agentText = redact(reply ? textOf(reply) : "");
       if (!userText.trim() && !agentText.trim()) return;
 
+      setState("recording", ctx);
       const s = await ensureSession(ctx);
       const meta = { source: "omp", cwd: ctx?.cwd };
       const batch = [
@@ -145,8 +195,10 @@ ${peerCard || "(unavailable)"}
       ];
       await honcho("add_messages_to_session", { session_id: s, messages: batch.slice(0, 100) });
       pendingPrompt = "";
-      // Silent on success: recording is the default state, not worth a status-bar line.
+      recorded += 1;
+      setState("ready");
     } catch (e: any) {
+      setState(failure(e), ctx);
       // No retry on purpose: a timeout may still have landed server-side.
       warn(ctx, `failed to record exchange (${e?.message ?? e}). Check ${sessionId} before resending.`);
     }

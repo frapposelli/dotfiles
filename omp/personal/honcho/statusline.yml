@@ -1,0 +1,14 @@
+# The default status line with the `status` segment added right after the brand: that is where the honcho-memory
+# extension draws its glyph. No preset includes `status`, so without this block the glyph lands in a footer row under
+# the editor; showHookStatus: false keeps omp from repeating it there once the segment is in the bar.
+# Appended to a profile's config.yml by setup-profiles.ts only when the profile has no statusLine of its own.
+statusLine:
+  preset: custom
+  leftSegments: [pi, status, vim, model, mode, collab, stream, path, git, pr, context_pct, cost]
+  rightSegments: [session_name]
+  separator: powerline-thin
+  showHookStatus: false
+  segmentOptions:
+    model: { showThinkingLevel: true }
+    path: { abbreviate: true, maxLength: 40, stripWorkPrefix: true }
+    git: { showBranch: true, showStaged: true, showUnstaged: true, showUntracked: true }

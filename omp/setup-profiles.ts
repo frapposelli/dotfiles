@@ -2,7 +2,7 @@
 //   cubbit: upstream's own installer, untouched, then the personal plugins on top.
 //   o:      personal config (./personal/profiles/o), upstream's plugin catalog, then the personal plugins.
 // Runs on the Bun embedded in omp: BUN_BE_BUN=1 omp setup-profiles.ts [--force]
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -61,6 +61,8 @@ function installPlugins(omp: string[], catalog: Catalog, names?: string[]): void
 // Honcho second brain, for every profile (personal/honcho, never part of the upstream harness):
 //   mcp.json:  copied once (omp may rewrite it). Its OAuth login lives in the profile's agent.db: run the profile, then /mcp, once.
 //   index.ts:  the recorder extension, kept in sync with the repo copy. It names its agent peer after the profile directory.
+//   statusline.yml: appended to the profile's config.yml unless it already has a statusLine, so the extension's status glyph
+//              shows inside the status bar (the `status` segment) rather than in a footer row.
 function seedHoncho(agentDir: string): void {
 	mkdirSync(agentDir, { recursive: true });
 	const mcp = join(agentDir, "mcp.json");
@@ -74,6 +76,14 @@ function seedHoncho(agentDir: string): void {
 	if (!existsSync(dst) || readFileSync(dst, "utf8") !== readFileSync(src, "utf8")) {
 		copyFileSync(src, dst);
 		console.log(`wrote ${dst}`);
+	}
+	const config = join(agentDir, "config.yml");
+	if (existsSync(config)) {
+		const text = readFileSync(config, "utf8");
+		if (!/^statusLine:/m.test(text)) {
+			appendFileSync(config, `${text === "" || text.endsWith("\n") ? "" : "\n"}\n${readFileSync(join(personal, "honcho/statusline.yml"), "utf8")}`);
+			console.log(`added statusLine to ${config}`);
+		}
 	}
 }
 
