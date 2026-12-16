@@ -45,7 +45,7 @@ rcm links `tag-<name>/` only when `<name>` is in `TAGS` ([`rcrc`](rcrc)); files 
 | `hooks/` | rcm hooks. `post-up` sets up the omp profiles, `pre-down` removes the `o` alias |
 | `omp/` | [omp](https://omp.sh) coding agent config, see below |
 
-Machine-specific or machine-written files are deliberately not tracked: `~/.config/fish/fish_variables`, `~/.stCommitMsg`, anything under `~/.ssh` besides the config.
+Machine-specific or machine-written files are deliberately not tracked: `~/.config/fish/fish_variables`, `~/.stCommitMsg`, anything under `~/.ssh` besides the config, and `~/.config/fish/local.fish` (machine-local PATH and environment, sourced by `conf.d/00-env.fish`; the place for lines that tool installers want to append to a shell rc).
 
 ### Run `macos` by hand
 

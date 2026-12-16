@@ -38,6 +38,14 @@ switch (uname)
 		/home/linuxbrew/.linuxbrew/bin/brew shellenv | source
 		set -g brew_prefix /home/linuxbrew/.linuxbrew
 end
-fish_add_path -g -a $brew_prefix/opt/binutils/bin ~/.lmstudio/bin
+fish_add_path -g -a $brew_prefix/opt/binutils/bin
 set -e brew_prefix
-fish_add_path -g ~/.opencode/bin ~/.local/bin ~/.bin ~/.scripts $GOPATH/bin
+fish_add_path -g ~/.local/bin ~/.bin ~/.scripts $GOPATH/bin
+
+# Machine-local environment and PATH, not tracked: tools whose installers append to a shell rc (LM Studio's lms,
+# opencode, ...) belong here, not in this repo. Example:
+#   fish_add_path -g -a ~/.lmstudio/bin
+#   fish_add_path -g ~/.opencode/bin
+if test -f ~/.config/fish/local.fish
+	source ~/.config/fish/local.fish
+end
