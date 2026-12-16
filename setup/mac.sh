@@ -47,14 +47,16 @@ brew_expand_alias() {
 if ! command -v brew >/dev/null; then
   fancy_echo "Installing Homebrew ..."
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-    export PATH="/usr/local/bin:$PATH"
 else
   fancy_echo "Homebrew already installed. Skipping ..."
+fi
+# A fresh install is not on PATH yet: Apple silicon /opt/homebrew, Intel /usr/local.
+if ! command -v brew >/dev/null; then
+  eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"
 fi
 
 fancy_echo "Updating Homebrew formulas ..."
 brew update
-brew_tap 'homebrew/bundle'
 brew_install_or_upgrade 'fish'
 
 case "$SHELL" in
@@ -87,9 +89,6 @@ env "RCRC=$HOME/.dotfiles/rcrc" rcup
 fancy_echo "Installing bundle"
 brew bundle install --file "$HOME/.Brewfile"
 
-if ! test -d "$HOME/.local/share/omf/"; then
-  fancy_echo "Installing oh-my-fish"
-  curl https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install | fish
-  omf i bobthefish
-  omf i bass
-fi
+fancy_echo "Installing fish plugins and tool versions"
+fish -c 'fisher update'
+mise install

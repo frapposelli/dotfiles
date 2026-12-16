@@ -21,6 +21,12 @@ function sysupdate
 	brew upgrade -g -q
 	brew cleanup -q --prune=all --scrub
   end
+  if command -q fisher
+	fisher update
+  end
+  if command -q mise
+	mise upgrade
+  end
 end
 
 function sysupdate_and_die

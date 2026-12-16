@@ -1,25 +1,20 @@
-set -gx COLORTERM truecolor
-set -gx EDITOR nvim
-set -gx LANG en_US.UTF-8    # Adjust this to your language!
-set -gx LC_ALL en_US.UTF-8  # Adjust this to your locale!
-set -gx VIRTUAL_ENV_DISABLE_PROMPT true
-# set -gx SSH_AUTH_SOCK (gpgconf --list-dirs agent-ssh-socket)
-set -gx GOPATH $HOME/Development/goworkspace
-set -x PATH ~/.bin ~/.scripts $GOPATH/bin $PATH
-set -gx HOMEBREW_AUTO_UPDATE_SECS 86400
-set -gx HOMEBREW_CASK_OPTS --appdir=/Applications
-set -gx DOCKER_BUILDKIT 1
-set -gx COMPOSE_DOCKER_CLI_BUILD 1
+# Interactive shells only: environment and PATH are in conf.d/00-env.fish.
+
+if command -q pyenv; status is-login; and pyenv init --path | source; end
+
+status is-interactive; or return
+
+# ssh-agent: macOS launchd provides SSH_AUTH_SOCK. Never start one per shell, they are never reaped.
+
 set -g fish_key_bindings fish_vi_key_bindings
 set -g fish_bind_mode insert
+bind -M insert \cg forget
 
-# Title options
+# bobthefish (installed by fisher, see fish_plugins)
 set -g theme_title_display_process yes
 set -g theme_title_display_path yes
 set -g theme_title_display_user yes
 set -g theme_title_use_abbreviated_path yes
-
-# Prompt options
 set -g theme_display_ruby no
 set -g theme_display_virtualenv yes
 set -g theme_display_vagrant no
@@ -43,38 +38,16 @@ set -g theme_nerd_fonts yes
 set -g theme_color_scheme dark
 set -g theme_newline_cursor no
 
-bind -M insert \cg forget
-
 alias ccat="pygmentize -O style=monokai -f console256 -g"
 alias k=kubectl
 alias g=git
 alias d=docker
 
-switch (uname)
-	case "Darwin"
-		switch (uname -p)
-			case "arm"
-				set -x PATH /opt/homebrew/sbin /opt/homebrew/bin $PATH
-			case "i386"
-				set -x PATH /usr/local/sbin /usr/local/bin $PATH
-		end
-		set -gx PATH ~/Development/google-cloud-sdk/bin /Library/TeX/texbin $PATH
-		function nvm
-		   bass source (brew --prefix nvm)/nvm.sh --no-use ';' nvm $argv
-		end
-		set -x NVM_DIR ~/.nvm
-		nvm use default --silent
-		eval (ssh-agent -c)
-	case "Linux"
-		eval (/home/linuxbrew/.linuxbrew/bin/brew shellenv)
+if command -q asdf; source (brew --prefix asdf)/asdf.fish; end
+if command -q goenv; source (goenv init -|psub); end
+if command -q swiftenv; source (swiftenv init -|psub); end
+
+# Defined here, not in functions/: bobthefish ships its own fish_greeting.fish, which fisher installs next to ours.
+function fish_greeting
+	if command -q toilet; toilet -f future (hostname); end
 end
-
-if command -q asdf; status --is-interactive; and source (brew --prefix asdf)/asdf.fish; end
-if command -q direnv; direnv hook fish | source; end
-if command -q goenv; status --is-interactive; and source (goenv init -|psub); end
-if command -q rbenv; status --is-interactive; and source (rbenv init -|psub); end
-if command -q swiftenv; status --is-interactive; and source (swiftenv init -|psub); end
-if command -q pyenv; status is-login; and pyenv init --path | source; end
-
-fish_add_path /usr/local/opt/binutils/bin
-

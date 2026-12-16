@@ -10,7 +10,7 @@ These are personal and macOS (Apple silicon) first. Read before running anything
 curl -fsSL https://raw.githubusercontent.com/frapposelli/dotfiles/master/setup/mac.sh | bash
 ```
 
-[`setup/mac.sh`](setup/mac.sh) installs Homebrew, fish and rcm, clones this repo to `~/.dotfiles`, runs `rcup`, installs [`tag-mac/Brewfile`](tag-mac/Brewfile) and oh-my-fish (bobthefish, bass). Read it first.
+[`setup/mac.sh`](setup/mac.sh) installs Homebrew, fish and rcm, clones this repo to `~/.dotfiles`, runs `rcup`, installs [`tag-mac/Brewfile`](tag-mac/Brewfile), the fish plugins in `fish_plugins` (fisher, bobthefish) and the tool versions in `tag-fish/config/mise/config.toml` (mise: node, ruby). Read it first.
 
 ### Manual install
 
@@ -35,7 +35,7 @@ rcm links `tag-<name>/` only when `<name>` is in `TAGS` ([`rcrc`](rcrc)); files 
 
 | Path | Contents |
 | --- | --- |
-| `tag-fish/` | fish config, functions (`sysupdate`, `forget`, `ta`), oh-my-fish loader |
+| `tag-fish/` | fish config (`conf.d/00-env.fish`: environment and PATH for every shell, `config.fish`: interactive only), functions (`sysupdate`, `forget`, `ta`), `fish_plugins` for [fisher](https://github.com/jorgebucaran/fisher), and the global [mise](https://mise.jdx.dev) config |
 | `tag-mac/` | `Brewfile`, `macos` defaults script, WezTerm and iTerm2 config |
 | `tag-ssh/` | `~/.ssh/config`. Mine: hosts and key names are specific to my machines |
 | `tag-tmux/`, `tigrc` | tmux and tig |
@@ -67,7 +67,7 @@ Machine-specific or machine-written files are deliberately not tracked: `~/.conf
 ## Forking notes
 
 - Replace the identity and keys in `gitconfig` and `tag-ssh/ssh/config`; `StrictHostKeyChecking no` in the latter is a convenience for my lab, not advice.
-- `tag-fish/config/fish/config.fish` assumes Homebrew, nvm, pyenv/rbenv and friends; guards are mostly `command -q`.
+- `tag-fish/config/fish/config.fish` assumes Homebrew and mise (node and ruby versions are in `tag-fish/config/mise/config.toml`); other tools are guarded with `command -q`.
 - The Brewfile is everything I have installed, including things you won't want.
 
 ## License
