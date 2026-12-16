@@ -1,8 +1,75 @@
-my .dotfiles
-============
+# my .dotfiles
 
-this is what I use on my machine, feel free to fork it and use it but don't send PRs.
+What I use on my machine, managed with [thoughtbot/rcm](https://github.com/thoughtbot/rcm). Look around, borrow what's useful, fork it if you like; I don't take PRs.
 
-```shell
-curl -sSL git.io/vJRUR | sh
+These are personal and macOS (Apple silicon) first. Read before running anything: the setup script uses `sudo`, changes your login shell to fish and installs a lot of Homebrew packages. Files that are mine alone (`gitconfig`, `tag-ssh/`, the signing key it expects) should be replaced, not reused.
+
+## Quickstart (macOS)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/frapposelli/dotfiles/master/setup/mac.sh | bash
 ```
+
+[`setup/mac.sh`](setup/mac.sh) installs Homebrew, fish and rcm, clones this repo to `~/.dotfiles`, runs `rcup`, installs [`tag-mac/Brewfile`](tag-mac/Brewfile) and oh-my-fish (bobthefish, bass). Read it first.
+
+### Manual install
+
+```sh
+brew install rcm
+git clone https://github.com/frapposelli/dotfiles ~/.dotfiles
+env RCRC=$HOME/.dotfiles/rcrc rcup      # first run only: ~/.rcrc doesn't exist yet
+```
+
+### Day to day
+
+| Command | Does |
+| --- | --- |
+| `rcup` | Link everything again (after `git pull` or adding a file). Also runs `hooks/post-up`. |
+| `rcdn` | Remove the links. It removes `~/.rcrc` too, so bring it back with `env RCRC=$HOME/.dotfiles/rcrc rcup`; a bare `rcup` would skip every tagged directory. |
+| `lsrc` | List what would be linked. |
+| `sysupdate` | Fish function: `git pull`, `rcup`, `brew bundle`, upgrade, cleanup. |
+
+## Layout
+
+rcm links `tag-<name>/` only when `<name>` is in `TAGS` ([`rcrc`](rcrc)); files in the repo root are always linked. A file's name maps to `~/.<name>`, so `tag-fish/config/fish/config.fish` becomes `~/.config/fish/config.fish`. rcm skips names that start with a dot, so nothing here is dot-prefixed.
+
+| Path | Contents |
+| --- | --- |
+| `tag-fish/` | fish config, functions (`sysupdate`, `forget`, `ta`), oh-my-fish loader |
+| `tag-mac/` | `Brewfile`, `macos` defaults script, WezTerm and iTerm2 config |
+| `tag-ssh/` | `~/.ssh/config`. Mine: hosts and key names are specific to my machines |
+| `tag-tmux/`, `tigrc` | tmux and tig |
+| `tag-vim/` | `vimrc` plus a vendored snapshot of [amix/vimrc](https://github.com/amix/vimrc) in `vim_runtime/` (about 97% of the files here; plugins carry their own licenses) |
+| `gitconfig`, `gitignore_global` | Git. Needs `delta`, `git-lfs`, `gh`, an SSH signing key and `~/.stCommitMsg` (not included); remove the `-S` from the `ci`, `cm`, `cma`, `ca` aliases if you don't sign |
+| `rcrc` | rcm config: tags and excludes |
+| `setup/` | Not linked. `mac.sh` (bootstrap), `dock.sh` (back up/apply the Dock from `dock-config.yml`), `detect-mac-type.sh` |
+| `hooks/` | rcm hooks. `post-up` sets up the omp profiles, `pre-down` removes the `o` alias |
+| `omp/` | [omp](https://omp.sh) coding agent config, see below |
+
+Machine-specific or machine-written files are deliberately not tracked: `~/.config/fish/fish_variables`, `~/.stCommitMsg`, anything under `~/.ssh` besides the config.
+
+### Run `macos` by hand
+
+`tag-mac/macos` (linked to `~/.macos`, after [mathiasbynens/dotfiles](https://mths.be/macos)) changes system defaults and uses `sudo`. Nothing runs it automatically: review it, then `sh ~/.macos`.
+
+## omp (coding agent)
+
+`omp/` is not linked by rcm (see `EXCLUDES`); `rcup` calls its setup through `hooks/post-up`.
+
+- **`omp/config.yml`**: shared settings for the default profile. `omp/bootstrap.sh` links it into `~/.omp/agent` and seeds `AGENTS.md` and `models.yml` from the `*.example` files. Those two are machine-specific: edit your copies.
+- **`omp/cubbit-harness`**: git submodule of the private `cubbit/harness`. Without access it can't be fetched; setup then skips the profiles. With access: `git submodule update --init`. Update it with `git -C omp/cubbit-harness pull --ff-only`, `sh omp/setup-profiles.sh`, then commit the new pointer.
+- **`omp/setup-profiles.sh`**: creates two isolated profiles and the `o` shell alias.
+  - `cubbit`: upstream installer, untouched, plus the personal plugins.
+  - `o`: Anthropic models (Haiku smol, Sonnet default, Opus advisor, advisor always on), autorouter disabled, the same plugins as `cubbit`.
+- **`omp/personal/`**: my overlay: the `o` profile config and the `fabio-review` plugin (`frapposelli/fabio-review-skill`, pinned).
+- `o` has its own login: run `o`, then `/login`, or export `ANTHROPIC_API_KEY`.
+
+## Forking notes
+
+- Replace the identity and keys in `gitconfig` and `tag-ssh/ssh/config`; `StrictHostKeyChecking no` in the latter is a convenience for my lab, not advice.
+- `tag-fish/config/fish/config.fish` assumes Homebrew, nvm, pyenv/rbenv and friends; guards are mostly `command -q`.
+- The Brewfile is everything I have installed, including things you won't want.
+
+## License
+
+[MIT](LICENSE) for what I wrote; vendored code keeps its own license.
