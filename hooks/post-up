@@ -1,0 +1,7 @@
+#!/bin/sh
+# rcup hook: set up the omp profiles `cubbit` and `o`. omp/ is excluded from linking (rcrc), so this is its entry point.
+# Never fails rcup: a missing omp or no access to the private cubbit/harness submodule only skips the step.
+d="$(cd "$(dirname "$0")/.." && pwd)/omp/setup-profiles.sh"
+command -v omp >/dev/null 2>&1 || { echo "omp: not installed, skipping profile setup"; exit 0; }
+sh "$d" || echo "omp: profile setup failed (see above), continuing"
+exit 0

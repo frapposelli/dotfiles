@@ -11,7 +11,7 @@ command -v omp >/dev/null 2>&1 || { echo "omp not found: install it from https:/
 if [ ! -e "$REPO/cubbit-harness/bin/cubbit-harness" ]; then
     # The cubbit org is private: clone with gh's credentials.
     git -C "$REPO" -c credential.helper= -c credential.helper='!gh auth git-credential' \
-        submodule update --init -- omp/cubbit-harness ||
+        submodule update --init -- cubbit-harness ||
         { echo "cubbit-harness submodule unavailable (no access to cubbit/harness?)" >&2; exit 1; }
 fi
 
