@@ -6,11 +6,13 @@ status is-interactive; or return
 
 # ssh-agent: start the shared one (00-env.fish sets the socket) unless it already answers. ssh-add -l exits 2 when it
 # can't reach an agent; two shells racing is harmless, the loser's ssh-agent -a fails on the taken socket.
+# The askpass is set for the agent only (it has no tty, and verify-required -sk keys need the FIDO PIN on every
+# signature); ssh in a terminal keeps prompting on the tty.
 if test "$SSH_AUTH_SOCK" = "$HOME/.ssh/agent.sock"
 	ssh-add -l >/dev/null 2>&1
 	if test $status -eq 2
 		rm -f $SSH_AUTH_SOCK
-		ssh-agent -a $SSH_AUTH_SOCK >/dev/null
+		env SSH_ASKPASS=$HOME/.local/bin/ssh-askpass-mac SSH_ASKPASS_REQUIRE=force ssh-agent -a $SSH_AUTH_SOCK >/dev/null
 	end
 end
 

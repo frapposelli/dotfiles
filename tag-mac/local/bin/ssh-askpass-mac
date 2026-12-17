@@ -1,0 +1,8 @@
+#!/bin/sh
+# askpass for the shared ssh-agent (see config.fish): the agent has no tty, so it needs this to collect the FIDO PIN
+# of verify-required -sk keys. SSH_ASKPASS_PROMPT=none means "tell the user, no answer wanted" (touch the key).
+if [ "$SSH_ASKPASS_PROMPT" = none ]; then
+	osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "ssh"' -e 'end run' "$1" >/dev/null 2>&1
+	exit 0
+fi
+exec osascript -e 'on run argv' -e 'text returned of (display dialog (item 1 of argv) default answer "" with hidden answer with title "ssh" buttons {"Cancel","OK"} default button "OK")' -e 'end run' "$1"
