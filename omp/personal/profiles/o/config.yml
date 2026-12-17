@@ -9,3 +9,7 @@ composer:
   shape: claude
 display:
   toolActivity: concise
+# The Anthropic key comes from 1Password as a setup-token (inference-only scope), so the usage endpoint 403s and
+# rate-limits when polled. Error with no retry; quota still shows from inference response headers.
+usage:
+  refreshInterval: off
