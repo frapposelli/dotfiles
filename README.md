@@ -68,7 +68,7 @@ Machine-specific or machine-written files are deliberately not tracked: `~/.conf
   - `o`: Anthropic models (Haiku smol, Sonnet default, Opus advisor, advisor always on), autorouter disabled, the same plugins as `cubbit`.
 - **`omp/personal/`**: my overlay: the `o` profile config and the `fabio-review` plugin (`frapposelli/fabio-review-skill`, pinned).
 - **`omp/personal/honcho/`**: my [Honcho](https://honcho.dev) second brain, installed into both profiles and never into the upstream harness. `mcp.json` is seeded once; `index.ts` is the `honcho-memory` extension, kept in sync, which records every exchange under the agent peer `omp-<profile>` (`omp-o`, `omp-cubbit`). Each profile needs a one-time OAuth login: start it, then `/mcp` and authenticate `honcho`. Until then nothing is recorded. The extension also draws a status glyph in the status bar, right after the `π-<profile>` brand: green when Honcho answers, yellow while writing, red `login` when the sign-in is missing and red `!` on any other failure, with the count of exchanges recorded this session. `statusline.yml` is the default status line plus the `status` segment, appended to a profile's `config.yml` unless it already has a `statusLine`.
-- `o` has its own login: run `o`, then `/login`, or put `ANTHROPIC_API_KEY=op://…` in `~/.config/op/o.env` (see [Secrets from 1Password](#secrets-from-1password)).
+- `o` has its own login: run `o`, then `/login`, or put `ANTHROPIC_API_KEY=op://…` in `~/.config/op/o.env` (see [Secrets from 1Password](#secrets-from-1password)). omp ranks a stored OAuth or `/login` credential above the environment variable, so the 1Password key is used only after `/logout`.
 
 ## Forking notes
 
