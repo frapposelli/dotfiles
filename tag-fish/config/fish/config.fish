@@ -48,6 +48,16 @@ set -g theme_nerd_fonts yes
 set -g theme_color_scheme dark
 set -g theme_newline_cursor no
 
+# omp profiles with their API keys from 1Password (see opx). omp's own aliases in conf.d/omp-profiles.fish (written by
+# `omp --alias`, machine-local) run before this file, so these definitions win. Per-profile reference files, so a
+# personal Anthropic key never reaches the work profile: ~/.config/op/o.env and ~/.config/op/cubbit.env.
+function o --wraps omp --description 'OMP profile o, secrets from 1Password'
+	opx -f ~/.config/op/o.env omp --profile=o $argv
+end
+function omc --wraps omp --description 'OMP profile cubbit, secrets from 1Password'
+	opx -f ~/.config/op/cubbit.env omp --profile=cubbit $argv
+end
+
 alias ccat="pygmentize -O style=monokai -f console256 -g"
 alias k=kubectl
 alias g=git

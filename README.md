@@ -45,7 +45,13 @@ rcm links `tag-<name>/` only when `<name>` is in `TAGS` ([`rcrc`](rcrc)); files 
 | `hooks/` | rcm hooks. `post-up` sets up the omp profiles, `pre-down` removes the `o` alias |
 | `omp/` | [omp](https://omp.sh) coding agent config, see below |
 
-Machine-specific or machine-written files are deliberately not tracked: `~/.config/fish/fish_variables`, `~/.stCommitMsg`, anything under `~/.ssh` besides the config, and `~/.config/fish/local.fish` (machine-local PATH and environment, sourced by `conf.d/00-env.fish`; the place for lines that tool installers want to append to a shell rc).
+Machine-specific or machine-written files are deliberately not tracked: `~/.config/fish/fish_variables`, `~/.stCommitMsg`, anything under `~/.ssh` besides the config, and `~/.config/fish/local.fish` (machine-local PATH and environment, sourced by `conf.d/00-env.fish`; the place for lines that tool installers want to append to a shell rc) and `~/.config/op/*.env` (1Password references, see below).
+
+### Secrets from 1Password
+
+`opx [-f FILE] cmd [args]` (fish function) runs `cmd` with secrets read through the [1Password CLI](https://developer.1password.com/docs/cli/). `FILE` (default `~/.config/op/env`, not tracked) holds one `NAME=op://vault/item/field` per line (`#` comments allowed). Each reference is resolved with `op read` and exported to that command only: nothing goes to disk or into the calling shell. A variable already set in the environment wins; a missing file, missing `op` or unresolvable reference prints a warning and runs the command without that variable. Needs `op` signed in (1Password app > Settings > Developer > integrate with the CLI, then Touch ID on first use).
+
+`o` and `omc` (the omp profiles, overriding omp's own aliases from `config.fish`) use `~/.config/op/o.env` and `~/.config/op/cubbit.env`, so the Anthropic key (`ANTHROPIC_API_KEY`) and the Mimir key (`CUBBIT_API_KEY`) never mix. A key exported in the shell beats the cubbit profile's stored `.env` one.
 
 ### Run `macos` by hand
 
@@ -62,7 +68,7 @@ Machine-specific or machine-written files are deliberately not tracked: `~/.conf
   - `o`: Anthropic models (Haiku smol, Sonnet default, Opus advisor, advisor always on), autorouter disabled, the same plugins as `cubbit`.
 - **`omp/personal/`**: my overlay: the `o` profile config and the `fabio-review` plugin (`frapposelli/fabio-review-skill`, pinned).
 - **`omp/personal/honcho/`**: my [Honcho](https://honcho.dev) second brain, installed into both profiles and never into the upstream harness. `mcp.json` is seeded once; `index.ts` is the `honcho-memory` extension, kept in sync, which records every exchange under the agent peer `omp-<profile>` (`omp-o`, `omp-cubbit`). Each profile needs a one-time OAuth login: start it, then `/mcp` and authenticate `honcho`. Until then nothing is recorded. The extension also draws a status glyph in the status bar, right after the `π-<profile>` brand: green when Honcho answers, yellow while writing, red `login` when the sign-in is missing and red `!` on any other failure, with the count of exchanges recorded this session. `statusline.yml` is the default status line plus the `status` segment, appended to a profile's `config.yml` unless it already has a `statusLine`.
-- `o` has its own login: run `o`, then `/login`, or export `ANTHROPIC_API_KEY`.
+- `o` has its own login: run `o`, then `/login`, or put `ANTHROPIC_API_KEY=op://…` in `~/.config/op/o.env` (see [Secrets from 1Password](#secrets-from-1password)).
 
 ## Forking notes
 

@@ -27,7 +27,8 @@ Personal dotfiles for macOS (Apple silicon), managed with [rcm](https://github.c
 - **fish: keep the split.** `conf.d/00-env.fish` is read by every fish, including the non-interactive ones agents start: environment and PATH only, no subprocesses that matter at a prompt. It must sort before Homebrew's vendor snippets (`mise-activate.fish`), which is why it is called `00-`. Everything interactive goes in `config.fish` after `status is-interactive; or return`.
 - **PATH: `fish_add_path -g`**, never `set -x PATH` or a bare `fish_add_path` (that writes a universal variable that outlives the config). Machine-local additions go in untracked `~/.config/fish/local.fish`, which `00-env.fish` sources; installers that append to `config.fish` should be moved there.
 - **ssh-agent:** one Homebrew agent on `~/.ssh/agent.sock`, started by `config.fish`. Never `eval (ssh-agent -c)`: it leaks an agent per shell.
-- **Machine state stays out of git:** `fish_variables`, `~/.stCommitMsg`, anything in `~/.ssh` except `tag-ssh/ssh/config`, `~/.config/fish/local.fish`.
+- **Machine state stays out of git:** `fish_variables`, `~/.stCommitMsg`, anything in `~/.ssh` except `tag-ssh/ssh/config`, `~/.config/fish/local.fish`, `~/.config/op/*.env`.
+- **Secrets: 1Password, never on disk.** `opx` (`tag-fish/config/fish/functions/opx.fish`) reads `NAME=op://…` lines from a machine-local env file with `op read` and exports them to one command only. `o` and `omc` (defined in `config.fish`, which overrides the aliases omp writes to `conf.d/omp-profiles.fish`) call it with `~/.config/op/o.env` and `~/.config/op/cubbit.env`; keep the personal Anthropic key out of the cubbit file. New secret: add a line there, or `opx -f FILE cmd`. Never write a resolved value into the repo, `.env` files or `models.yml`.
 - `gitconfig` and `tag-ssh/ssh/config` are personal (identity, key names). Don't generalise them.
 
 ## omp
