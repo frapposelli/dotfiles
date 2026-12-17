@@ -51,7 +51,7 @@ Machine-specific or machine-written files are deliberately not tracked: `~/.conf
 
 `opx [-f FILE] cmd [args]` (fish function) runs `cmd` with secrets read through the [1Password CLI](https://developer.1password.com/docs/cli/). `FILE` (default `~/.config/op/env`, not tracked) holds one `NAME=op://vault/item/field` per line (`#` comments allowed). Each reference is resolved with `op read` and exported to that command only: nothing goes to disk or into the calling shell. A variable already set in the environment wins; a missing file, missing `op` or unresolvable reference prints a warning and runs the command without that variable. Needs `op` signed in (1Password app > Settings > Developer > integrate with the CLI, then Touch ID on first use).
 
-`o` and `omc` (the omp profiles, overriding omp's own aliases from `config.fish`) use `~/.config/op/o.env` and `~/.config/op/cubbit.env`, so the Anthropic key (`ANTHROPIC_API_KEY`) and the Mimir key (`CUBBIT_API_KEY`) never mix. A key exported in the shell beats the cubbit profile's stored `.env` one.
+`o` and `omc` (the omp profiles, overriding omp's own aliases from `conf.d/omp-profiles.fish` with `conf.d/zz-omp-profiles.fish`; the `zz-` prefix makes the override sort last so non-interactive shells get it too) use `~/.config/op/o.env` and `~/.config/op/cubbit.env`, so the Anthropic key (`ANTHROPIC_API_KEY`) and the Mimir key (`CUBBIT_API_KEY`) never mix. A key exported in the shell beats the cubbit profile's stored `.env` one.
 
 ### Run `macos` by hand
 
