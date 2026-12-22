@@ -1,0 +1,4 @@
+{
+  "mcpServers": {},
+  "disabledServers": ["cubbit-core:github", "cubbit-core:atlassian"]
+}

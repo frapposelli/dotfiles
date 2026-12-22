@@ -1,0 +1,7 @@
+# Anthropic requests go to the host's auth gateway (omp auth-gateway serve) through the egress sidecar. The sandbox
+# holds only a client token limited to Anthropic models (OSB_GATEWAY_TOKEN), never the Anthropic key.
+providers:
+  anthropic:
+    transport: pi-native
+    baseUrl: http://egress:4000
+    apiKey: OSB_GATEWAY_TOKEN

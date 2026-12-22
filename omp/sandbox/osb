@@ -1,0 +1,223 @@
+#!/bin/sh
+# osb: omp in a Docker sandbox, on a clone of the current repository. See README.md next to this file.
+set -eu
+
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+# Broker and gateway use a profile of their own: its credential store holds only the keys loaded from $op_env.
+gw_profile=osb
+gw_db="$HOME/.omp/profiles/$gw_profile/agent/agent.db"
+op_env=${OSB_OP_ENV:-$HOME/.config/op/o.env}
+broker_port=${OSB_BROKER_PORT:-8765}
+gateway_port=${OSB_GATEWAY_PORT:-4000}
+broker_url="http://127.0.0.1:$broker_port"
+state="$HOME/.omp/profiles/$gw_profile/sandbox"
+logs="$HOME/Library/Logs/osb"
+image=osb
+egress=osb-egress
+net_in=osb-internal
+net_out=osb-out
+
+die() { echo "osb: $*" >&2; exit 1; }
+
+usage() {
+	cat <<EOF
+usage: osb [omp args...]   start omp in this repository's sandbox
+       osb -- [omp args...] same, for a first argument that is one of the commands below
+       osb shell            bash in this repository's sandbox
+       osb fetch            sandbox branches -> refs/remotes/sandbox/* here
+       osb refresh          this repository's branches -> refs/remotes/host/* in the sandbox
+       osb reset            delete this repository's sandbox (clone and sessions)
+       osb build            rebuild the images (omp pinned to the host's version)
+       osb start | status | stop
+                            host gateway, broker and egress proxy (osb starts them when they are down)
+EOF
+}
+
+healthy() { curl -fsS -m 2 "http://127.0.0.1:$1" >/dev/null 2>&1; }
+
+# Starts a host service in its own session, so a Ctrl-C at the prompt or a closed terminal leaves it running.
+daemon() {
+	log=$1
+	shift
+	nohup perl -MPOSIX=setsid -e 'setsid; exec @ARGV or die "exec $ARGV[0]: $!\n"' "$@" >>"$logs/$log.log" 2>&1 </dev/null &
+}
+
+wait_healthy() {
+	i=0
+	until healthy "$1"; do
+		i=$((i + 1))
+		[ "$i" -lt 60 ] || die "$2 did not come up, see $logs/$2.log"
+		sleep 1
+	done
+}
+
+# The client token the sandbox gets: limited by the gateway to Anthropic models, no use outside the gateway.
+ensure_token() {
+	[ -s "$state/client.token" ] && [ -s "$state/clients.json" ] && return
+	umask 077
+	mkdir -p "$state"
+	openssl rand -hex 32 >"$state/client.token"
+	sha=$(tr -d '\n' <"$state/client.token" | shasum -a 256 | cut -d' ' -f1)
+	printf '{ "osb": { "tokenSha256": "%s", "models": ["anthropic/*"] } }\n' "$sha" >"$state/clients.json"
+}
+
+# The gateway serves only credentials the broker stores, so the API keys go into the broker's store: from 1Password
+# through a clean environment (only the keys in $op_env), else from this shell's environment.
+load_keys() {
+	set -- env OMP_AUTH_BROKER_URL="$broker_url" omp --profile "$gw_profile" auth-broker migrate --from-local --include-env
+	if [ -f "$op_env" ] && command -v op >/dev/null; then
+		echo "osb: loading the keys in $op_env into the broker (1Password may ask for Touch ID)" >&2
+		set -- env -i HOME="$HOME" PATH="$PATH" USER="${USER-}" op run --env-file="$op_env" -- "$@"
+	fi
+	# The store is fresh, so a run that uploads nothing found no key; the gateway would still list models then.
+	out=$("$@" 2>&1) || { printf '%s\n' "$out" >>"$logs/broker.log"; return 1; }
+	printf '%s\n' "$out" >>"$logs/broker.log"
+	case $out in *uploaded*) ;; *) return 1 ;; esac
+}
+
+# Broker and gateway run on the host, loopback only. The broker's store is deleted whenever the broker is not running,
+# so the keys stay on disk (encrypted, as in any profile) only while it runs.
+ensure_host() {
+	ensure_token
+	mkdir -p "$logs"
+	if ! healthy "$broker_port/v1/healthz"; then
+		rm -f "$gw_db" "$gw_db-wal" "$gw_db-shm"
+		daemon broker omp --profile "$gw_profile" auth-broker serve --bind "127.0.0.1:$broker_port"
+		wait_healthy "$broker_port/v1/healthz" broker
+		# A broker without keys would pass the health check on the next start, so it goes down with the failure.
+		load_keys || { stop; die "no keys loaded into the broker (check $op_env), see $logs/broker.log"; }
+	fi
+	if ! healthy "$gateway_port/healthz"; then
+		daemon gateway env OMP_AUTH_BROKER_URL="$broker_url" \
+			omp --profile "$gw_profile" auth-gateway serve --bind "127.0.0.1:$gateway_port" --clients "$state/clients.json"
+		wait_healthy "$gateway_port/healthz" gateway
+	fi
+	# The catalog fills a few seconds after startup; until then every model is unknown to the gateway. Services
+	# serving no models (no usable key) go down, so the next start loads the keys again.
+	token=$(cat "$HOME/.omp/profiles/$gw_profile/auth-gateway.token")
+	i=0
+	until curl -fsS -m 2 -H "Authorization: Bearer $token" "http://127.0.0.1:$gateway_port/v1/models" 2>/dev/null | grep -q '"id"'; do
+		i=$((i + 1))
+		[ "$i" -lt 60 ] || { stop; die "the gateway serves no models, see $logs/gateway.log and $logs/broker.log"; }
+		sleep 1
+	done
+}
+
+build() {
+	v=$(omp --version | sed 's|^omp/||')
+	docker build -t osb-egress "$here/egress"
+	docker build -t "$image" --build-arg OMP_VERSION="$v" -f "$here/Dockerfile" "$here/.."
+}
+
+ensure_image() {
+	have=$(docker image inspect -f '{{index .Config.Labels "osb.omp-version"}}' "$image" 2>/dev/null) || { build; return; }
+	want=$(omp --version | sed 's|^omp/||')
+	[ "$have" = "$want" ] || echo "osb: the image has omp $have, the host $want: run osb build" >&2
+}
+
+# The sandbox network has no route out; the egress container is on it and on a normal network.
+ensure_egress() {
+	docker network inspect "$net_in" >/dev/null 2>&1 || docker network create --internal "$net_in" >/dev/null
+	docker network inspect "$net_out" >/dev/null 2>&1 || docker network create "$net_out" >/dev/null
+	[ "$(docker inspect -f '{{.State.Running}}' "$egress" 2>/dev/null)" = true ] && return
+	docker rm -f "$egress" >/dev/null 2>&1 || true
+	docker run -d --name "$egress" --restart unless-stopped --network "$net_out" \
+		--cap-drop ALL --security-opt no-new-privileges \
+		-e GATEWAY_PORT="$gateway_port" \
+		-v "$here/egress/allowlist:/etc/tinyproxy/allowlist:ro" \
+		osb-egress >/dev/null
+	docker network connect --alias egress "$net_in" "$egress"
+}
+
+# One volume per repository (by path): the clone in /work/<name>, sessions in /work/.sessions.
+repo() {
+	top=$(git rev-parse --show-toplevel 2>/dev/null) || die "run it inside a git repository"
+	name=$(printf %s "$(basename "$top")" | tr -c 'A-Za-z0-9_.-' '-')
+	vol="osb-work-$(printf %s "$name" | cut -c1-40)-$(printf %s "$top" | shasum | cut -c1-8)"
+}
+
+# Git data crosses the boundary only as bundles: the host never runs git in the sandbox's clone, and the sandbox never
+# sees the host's working tree. Containers that handle bundles have no network.
+in_volume() { docker run --rm -i --network none -v "$vol:/work" "$image" "$@"; }
+
+ensure_clone() {
+	in_volume test -d "/work/$name/.git" && return
+	branch=$(git -C "$top" symbolic-ref --short -q HEAD || true)
+	echo "osb: cloning the committed state of $top into the sandbox (uncommitted changes stay here)" >&2
+	git -C "$top" bundle create - HEAD --branches --tags 2>/dev/null |
+		in_volume sh -c 'cat >/work/.host.bundle &&
+			git -c init.defaultBranch=main clone -q --origin host /work/.host.bundle "/work/$1" &&
+			{ [ -z "$2" ] || git -C "/work/$1" checkout -q "$2"; }' sh "$name" "$branch" ||
+		die "could not clone $top (does it have commits?)"
+}
+
+refresh() {
+	git -C "$top" bundle create - --branches --tags 2>/dev/null |
+		in_volume sh -c 'cat >/work/.host.bundle && git -C "/work/$1" fetch --prune host' sh "$name"
+}
+
+fetch() {
+	tmp=$(mktemp -t osb)
+	trap 'rm -f "$tmp"' EXIT
+	in_volume git -C "/work/$name" bundle create - --branches >"$tmp" 2>/dev/null || die "no branches in the sandbox"
+	git -C "$top" -c transfer.fsckObjects=true fetch --prune "$tmp" '+refs/heads/*:refs/remotes/sandbox/*'
+}
+
+run() {
+	ensure_host
+	ensure_image
+	ensure_egress
+	ensure_clone
+	OSB_GATEWAY_TOKEN=$(cat "$state/client.token")
+	GIT_AUTHOR_NAME=$(git -C "$top" config user.name || true)
+	GIT_AUTHOR_EMAIL=$(git -C "$top" config user.email || true)
+	GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
+	proxy=http://egress:3128
+	export OSB_GATEWAY_TOKEN GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+	exec docker run --rm -it --name "osb-$name-$$" --hostname osb --network "$net_in" \
+		--cap-drop ALL --security-opt no-new-privileges --pids-limit 4096 \
+		--detach-keys 'ctrl-^,ctrl-^' \
+		-e OSB_GATEWAY_TOKEN -e GIT_AUTHOR_NAME -e GIT_AUTHOR_EMAIL -e GIT_COMMITTER_NAME -e GIT_COMMITTER_EMAIL \
+		-e TERM -e COLORTERM -e TERM_PROGRAM -e TERM_PROGRAM_VERSION \
+		-e HTTPS_PROXY=$proxy -e HTTP_PROXY=$proxy -e https_proxy=$proxy -e http_proxy=$proxy \
+		-e NO_PROXY=egress,localhost,127.0.0.1 -e no_proxy=egress,localhost,127.0.0.1 \
+		-v "$vol:/work" -w "/work/$name" \
+		"$image" "$@"
+}
+
+stop() {
+	docker rm -f "$egress" >/dev/null 2>&1 || true
+	pkill -f "auth-gateway serve --bind 127.0.0.1:$gateway_port" || true
+	pkill -f "auth-broker serve --bind 127.0.0.1:$broker_port" || true
+	i=0
+	while pgrep -f "auth-broker serve --bind 127.0.0.1:$broker_port" >/dev/null && [ "$i" -lt 150 ]; do
+		i=$((i + 1))
+		sleep 1
+	done
+	rm -f "$gw_db" "$gw_db-wal" "$gw_db-shm"
+}
+
+status() {
+	healthy "$broker_port/v1/healthz" && echo "broker   up   127.0.0.1:$broker_port" || echo "broker   down"
+	healthy "$gateway_port/healthz" && echo "gateway  up   127.0.0.1:$gateway_port" || echo "gateway  down"
+	[ "$(docker inspect -f '{{.State.Running}}' "$egress" 2>/dev/null)" = true ] && echo "egress   up" || echo "egress   down"
+}
+
+case "${1-}" in
+--) shift; repo; run omp --session-dir /work/.sessions "$@" ;;
+shell) shift; repo; run bash "$@" ;;
+fetch) repo; fetch ;;
+refresh) repo; ensure_image; ensure_clone; refresh ;;
+reset)
+	repo
+	printf 'Delete the sandbox of %s (clone, unfetched branches, sessions)? [y/N] ' "$top"
+	read -r answer
+	if [ "$answer" = y ]; then docker volume rm "$vol" >/dev/null && echo "deleted $vol"; fi
+	;;
+build) build ;;
+start) ensure_host; ensure_image; ensure_egress; status ;;
+status) status ;;
+stop) stop ;;
+-h | --help | help) usage ;;
+*) repo; run omp --session-dir /work/.sessions "$@" ;;
+esac

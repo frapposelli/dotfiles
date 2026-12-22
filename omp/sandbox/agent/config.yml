@@ -1,0 +1,23 @@
+# omp settings inside the sandbox: the `o` profile's models and display, without Honcho. Every container starts from
+# this file (the image's copy), so settings changed during a session last only for that session.
+modelRoles:
+  default: anthropic/claude-opus-5-5:high
+  smol: anthropic/claude-sonnet-5-5:high
+  advisor: anthropic/claude-fable-5-2:xhigh
+advisor:
+  enabled: true
+hideThinkingBlock: true
+composer:
+  shape: claude
+display:
+  toolActivity: concise
+# The gateway answers /v1/usage only to its own token, not to the sandbox's client token.
+usage:
+  refreshInterval: off
+retry:
+  fallbackChains:
+    default:
+      - anthropic/claude-opus-5-5
+setupVersion: 3
+startup:
+  changelogMode: hidden

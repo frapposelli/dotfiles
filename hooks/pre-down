@@ -1,5 +1,6 @@
 #!/bin/sh
-# rcdn hook: remove the `o` shell alias created by omp/setup-profiles.sh. Profiles, sessions and auth are left in ~/.omp.
+# rcdn hook: remove the `o` shell alias and the `osb` link created by omp/setup-profiles.sh. Profiles, sessions and auth are left in ~/.omp.
+[ -L "$HOME/.local/bin/osb" ] && rm -f "$HOME/.local/bin/osb"
 f="${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/omp-profiles.fish"
 [ -f "$f" ] || exit 0
 sed -i.bak '/^# >>> omp profile alias: o >>>$/,/^# <<< omp profile alias: o <<<$/d' "$f" && rm -f "$f.bak"

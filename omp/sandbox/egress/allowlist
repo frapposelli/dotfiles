@@ -1,0 +1,17 @@
+# Hosts the sandbox may reach through the proxy: one extended regex per line, matched against the host name. Anchor both
+# ends. Every host here is a possible way out for data: prefer hosts where nobody but the operator sees request logs.
+# After editing: osb stop (the next osb run restarts the proxy).
+
+# GitHub, read-only: the sandbox has no GitHub credentials.
+^github\.com$
+^api\.github\.com$
+^codeload\.github\.com$
+^(raw|objects|release-assets)\.githubusercontent\.com$
+
+# Package registries
+^registry\.npmjs\.org$
+^pypi\.org$
+^files\.pythonhosted\.org$
+^proxy\.golang\.org$
+^sum\.golang\.org$
+^(index\.|static\.)?crates\.io$

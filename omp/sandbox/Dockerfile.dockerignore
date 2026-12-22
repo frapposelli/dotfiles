@@ -1,0 +1,9 @@
+# The build context is ~/.dotfiles/omp: send only what the Dockerfile copies.
+*
+!cubbit-harness
+!personal
+!sandbox/agent
+**/.git
+**/node_modules
+personal/honcho
+personal/profiles

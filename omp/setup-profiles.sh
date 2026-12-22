@@ -17,3 +17,4 @@ fi
 
 BUN_BE_BUN=1 omp "$REPO/setup-profiles.ts" "$@"
 omp --profile o --alias o
+mkdir -p "$HOME/.local/bin" && ln -sf "$REPO/sandbox/osb" "$HOME/.local/bin/osb"

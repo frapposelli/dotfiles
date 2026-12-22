@@ -63,12 +63,13 @@ Machine-specific or machine-written files are deliberately not tracked: `~/.conf
 
 - **`omp/cubbit-harness`**: git submodule of the private `cubbit/harness`. Without access it can't be fetched; setup then skips the profiles. With access: `git submodule update --init`. Update it with `git -C omp/cubbit-harness pull --ff-only`, `sh omp/setup-profiles.sh`, then commit the new pointer.
 - **`omp/machines/`**: machine-local files, never applied by `rcup`. `sh omp/setup-profiles.sh --machine <name>` copies `machines/<name>/*.example` once into each profile (`AGENTS.md` everywhere, `models.yml` only into `o`; cubbit's belongs to the harness). `invidia/` is the inference box's own `AGENTS.md`; `remote/` has the Tailscale provider and the `machine.yml` overlay for other machines. Edit your copies.
-- **`omp/setup-profiles.sh`**: creates two isolated profiles and the `o` shell alias.
+- **`omp/setup-profiles.sh`**: creates two isolated profiles, the `o` shell alias and the `~/.local/bin/osb` link.
   - `cubbit`: upstream installer, untouched, plus the personal plugins.
   - `o`: Anthropic models (Haiku smol, Sonnet default, Opus advisor, advisor always on), autorouter disabled, the same plugins as `cubbit`.
 - **`omp/personal/`**: my overlay: the `o` profile config and the `fabio-review` plugin (`frapposelli/fabio-review-skill`, pinned).
 - **`omp/personal/honcho/`**: my [Honcho](https://honcho.dev) second brain, installed into both profiles and never into the upstream harness. `mcp.json` is seeded once; `index.ts` is the `honcho-memory` extension, kept in sync, which records every exchange under the agent peer `omp-<profile>` (`omp-o`, `omp-cubbit`). Each profile needs a one-time OAuth login: start it, then `/mcp` and authenticate `honcho`. Until then nothing is recorded. The extension also draws a status glyph in the status bar, right after the `π-<profile>` brand: green when Honcho answers, yellow while writing, red `login` when the sign-in is missing and red `!` on any other failure, with the count of exchanges recorded this session. `statusline.yml` is the default status line plus the `status` segment, appended to a profile's `config.yml` unless it already has a `statusLine`.
 - `o` has its own login: run `o`, then `/login`, or put `ANTHROPIC_API_KEY=op://…` in `~/.config/op/o.env` (see [Secrets from 1Password](#secrets-from-1password)). omp ranks a stored OAuth or `/login` credential above the environment variable, so the 1Password key is used only after `/logout`.
+- **`omp/sandbox/`**: `osb`, the `o` setup in a Docker sandbox for models I don't trust with the machine. It works on a clone of the current repository, the Anthropic key stays on the host behind an auth gateway, and network access goes through an allowlist proxy. See [`omp/sandbox/README.md`](omp/sandbox/README.md).
 
 ## Forking notes
 
