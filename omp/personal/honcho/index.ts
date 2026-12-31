@@ -72,7 +72,7 @@ export default function honchoMemory(pi: ExtensionAPI) {
   let peerCard = "";
   let cardLoaded = false; // an empty card is still a loaded one: don't ask again before every prompt
   let warned = false;
-  let since = 0; // older messages are history: recorded when they were new, or before this extension was there
+  let since = Date.now(); // older messages are history: recorded when they were new, or before this extension was there
   const seen = new Set<string>();
 
   // OMP loads extensions again in every subagent session.
