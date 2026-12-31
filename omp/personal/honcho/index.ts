@@ -1,11 +1,12 @@
 // OMP extension: Honcho second brain
 // - injects Fabio's peer card + memory rules into the system prompt on every prompt
-// - records every exchange (user prompt + final assistant reply) into Honcho, deterministically
+// - records every exchange (what a person typed + the final assistant reply) into Honcho, deterministically
+// - does nothing in subagent sessions: what agents tell each other is not something Fabio said
 //
 // Install: ~/.omp/agent/extensions/honcho-memory/index.ts (no dependencies, no API key:
 // it reuses OMP's own MCP connection to the "honcho" server and its OAuth sign-in).
 
-import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
+import type { AgentEndEvent, ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
 // Undocumented internals: OMP's extension loader routes "@oh-my-pi/pi-coding-agent/<subpath>" to the
 // host's own module copy, so MCPManager.instance() is the live manager holding the OAuth'd connection.
 // Verified against @oh-my-pi/pi-coding-agent 19.4.1 source. May break on OMP upgrades.
@@ -70,8 +71,12 @@ export default function honchoMemory(pi: ExtensionAPI) {
   let session: string | null = null;
   let peerCard = "";
   let cardLoaded = false; // an empty card is still a loaded one: don't ask again before every prompt
-  let pendingPrompt = "";
   let warned = false;
+  let since = 0; // older messages are history: recorded when they were new, or before this extension was there
+  const seen = new Set<string>();
+
+  // OMP loads extensions again in every subagent session.
+  const isSub = (ctx: ExtensionContext) => ctx.agent?.kind === "sub";
 
   // Status-bar segment: a nerd-font database glyph coloured by state, then how many exchanges were recorded this session
   // ("login" when the OAuth sign-in is missing or expired, "!" on any other failure). omp draws it inside the status
@@ -114,7 +119,8 @@ export default function honchoMemory(pi: ExtensionAPI) {
     await honcho("create_session", { session_id: sessionId });
     await honcho("add_peers_to_session", {
       session_id: sessionId,
-      peers: [{ peer_id: USER_PEER, observe_me: true }, { peer_id: AGENT_PEER }],
+      // The agent's replies give Fabio's their meaning; Honcho needn't build a profile of the agent.
+      peers: [{ peer_id: USER_PEER, observe_me: true }, { peer_id: AGENT_PEER, observe_me: false }],
     });
     session = sessionId;
     return session;
@@ -149,10 +155,40 @@ export default function honchoMemory(pi: ExtensionAPI) {
     }
   }
 
-  pi.on("session_start", async (_event, ctx) => {
-    session = null; // new / resumed / forked OMP session -> new Honcho session
-    warned = false;
+  // new / resumed / forked OMP session -> new Honcho session
+  function begin() {
+    session = null;
+    sessionId = null;
+    since = Date.now();
+    seen.clear();
     recorded = 0;
+    warned = false;
+  }
+
+  // What is new since the last agent_end, which gets the whole context each time. OMP says who a user message is from:
+  // attribution is "user" for what a person typed, "agent" for assignments, and synthetic for its own "continue".
+  function takeNew(messages: AgentEndEvent["messages"]): { typed: string; reply: string } {
+    const take = (m: (typeof messages)[number]): string => {
+      const key = `${m.role}:${m.timestamp}`;
+      if (!(m.timestamp >= since) || seen.has(key)) return "";
+      seen.add(key);
+      return textOf(m).trim();
+    };
+    const typed = messages.filter((m) => m.role === "user" && m.attribution === "user" && !m.synthetic);
+    const reply = messages.findLast((m) => m.role === "assistant" && textOf(m).trim());
+    return { typed: typed.map(take).filter(Boolean).join("\n\n"), reply: reply ? take(reply) : "" };
+  }
+
+  pi.on("session_switch", (_event, ctx) => {
+    if (!isSub(ctx)) begin();
+  });
+  pi.on("session_branch", (_event, ctx) => {
+    if (!isSub(ctx)) begin();
+  });
+
+  pi.on("session_start", async (_event, ctx) => {
+    if (isSub(ctx)) return;
+    begin();
     peerCard = "";
     cardLoaded = false;
     setState("connecting", ctx);
@@ -160,9 +196,9 @@ export default function honchoMemory(pi: ExtensionAPI) {
   });
 
   pi.on("before_agent_start", async (event: any, ctx: any) => {
+    if (isSub(ctx)) return;
     // Retry until a card has loaded: the server may have been slow to connect, or /mcp has signed in since.
     if (!cardLoaded) await loadPeerCard(ctx, { retryAuth: false });
-    pendingPrompt = event?.prompt ?? "";
     const rules = `
 ## Fabio's second brain (Honcho)
 You are talking to Fabio Rapposelli. Honcho (MCP server "honcho", workspace "brain") is his long-term memory.
@@ -178,13 +214,14 @@ ${peerCard || "(unavailable)"}
     return { systemPrompt: `${event.systemPrompt ?? ""}\n${rules}` };
   });
 
-  pi.on("agent_end", async (event: any, ctx: any) => {
+  // Also when OMP goes on by itself (willContinue): that can be an hour later, after the next prompt, or never.
+  pi.on("agent_end", async (event, ctx) => {
+    if (isSub(ctx)) return;
     try {
-      const msgs: any[] = event?.messages ?? [];
-      const reply = [...msgs].reverse().find((m) => m?.role === "assistant" && textOf(m).trim());
-      const userText = redact(pendingPrompt || textOf([...msgs].find((m) => m?.role === "user")));
-      const agentText = redact(reply ? textOf(reply) : "");
-      if (!userText.trim() && !agentText.trim()) return;
+      const { typed, reply } = takeNew(event.messages);
+      const userText = redact(typed);
+      const agentText = redact(reply);
+      if (!userText && !agentText) return;
 
       setState("recording", ctx);
       const s = await ensureSession(ctx);
@@ -194,7 +231,6 @@ ${peerCard || "(unavailable)"}
         ...chunks(agentText).filter(Boolean).map((content) => ({ peer_id: AGENT_PEER, content, metadata: meta })),
       ];
       await honcho("add_messages_to_session", { session_id: s, messages: batch.slice(0, 100) });
-      pendingPrompt = "";
       recorded += 1;
       setState("ready");
     } catch (e: any) {
