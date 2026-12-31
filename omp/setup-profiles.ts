@@ -1,8 +1,10 @@
 // Sets up two omp profiles from the upstream cubbit/harness submodule plus ./personal.
 //   cubbit: upstream's own installer, untouched, then the personal plugins on top.
-//   o:      personal config (./personal/profiles/o), upstream's plugin catalog, then the personal plugins.
+//   o:      personal config and models (./personal/profiles/o), upstream's plugin catalog, then the personal plugins.
+// Both get the personal MCP approvals (./personal/mcp-approvals.yml).
 // Runs on the Bun embedded in omp: BUN_BE_BUN=1 omp setup-profiles.ts [--force]
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { YAML } from "bun";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -87,6 +89,46 @@ function seedHoncho(agentDir: string): void {
 	}
 }
 
+type ApprovalConfig = { tools?: { approval?: Record<string, string> } } | null;
+
+// The personal MCP servers' tools run without a prompt (personal/mcp-approvals.yml): merged into tools.approval of the
+// profile's config.yml. A tool already listed keeps its policy. Missing entries go in as text, so the file's comments
+// survive; the result is parsed back before it is written.
+function seedApprovals(agentDir: string): void {
+	const config = join(agentDir, "config.yml");
+	if (!existsSync(config)) return;
+	const wanted = (YAML.parse(readFileSync(join(personal, "mcp-approvals.yml"), "utf8")) as ApprovalConfig)?.tools?.approval ?? {};
+	const text = readFileSync(config, "utf8");
+	const have = (YAML.parse(text) as ApprovalConfig)?.tools?.approval ?? {};
+	const missing = Object.keys(wanted).filter((tool) => !Object.hasOwn(have, tool));
+	if (missing.length === 0) return;
+	const entries = missing.map((tool) => `    ${tool}: ${wanted[tool]}`);
+	const lines = text.split("\n");
+	const tools = lines.findIndex((line) => /^tools:\s*(#.*)?$/.test(line));
+	let next: string;
+	if (tools < 0) {
+		next = `${text}${text === "" || text.endsWith("\n") ? "" : "\n"}tools:\n  approval:\n${entries.join("\n")}\n`;
+	} else {
+		// The tools block ends at the next top-level key; comment and blank lines do not end it.
+		let end = lines.findIndex((line, i) => i > tools && /^[^\s#]/.test(line));
+		if (end < 0) end = lines.length;
+		const approval = lines.findIndex((line, i) => i > tools && i < end && /^ {2}approval:\s*(#.*)?$/.test(line));
+		if (approval >= 0) lines.splice(approval + 1, 0, ...entries);
+		else lines.splice(tools + 1, 0, "  approval:", ...entries);
+		next = lines.join("\n");
+	}
+	let merged: Record<string, string> = {};
+	try {
+		merged = (YAML.parse(next) as ApprovalConfig)?.tools?.approval ?? {};
+	} catch {
+		// Checked below.
+	}
+	const complete = Object.keys(wanted).every((tool) => Object.hasOwn(merged, tool)) && Object.entries(have).every(([tool, policy]) => merged[tool] === policy);
+	if (!complete) throw new Error(`could not add the MCP approvals to ${config}: copy tools.approval from personal/mcp-approvals.yml by hand`);
+	writeFileSync(config, next);
+	console.log(`added ${missing.length} MCP approvals to ${config}`);
+}
+
 // Machine-local files, only with --machine <name>: machines/<name>/<file>.example is copied once to <file> in the profile
 // (edit the copy; it is never overwritten). cubbit's models.yml belongs to the harness and is replaced on every install, so
 // profiles that don't own it get AGENTS.md only.
@@ -108,16 +150,19 @@ console.log("== cubbit");
 if (output([join(upstream, "bin/cubbit-harness"), "install", ...(force ? ["--force"] : [])], true).code !== 0) throw new Error("cubbit-harness install failed");
 const cubbitDir = join(homedir(), ".omp", "profiles", "cubbit", "agent");
 seedHoncho(cubbitDir);
+seedApprovals(cubbitDir);
 seedMachine(cubbitDir, true);
 const cubbit = ["omp", "--profile", "cubbit"];
 registerMarketplace(cubbit, personal, personalCatalog.name);
 installPlugins(cubbit, personalCatalog);
 
-// o: seeded config (copied once; --force replaces), same plugins as upstream, plus the personal ones.
+// o: seeded config and models (copied once; --force replaces), same plugins as upstream, plus the personal ones.
+// A machine that brings its own models.yml.example (--machine) gets that instead of the personal models.yml.
 console.log("\n== o");
 const agentDir = join(homedir(), ".omp", "profiles", "o", "agent");
 mkdirSync(agentDir, { recursive: true });
-for (const name of ["config.yml", "autorouter.json"]) {
+const machineModels = machine !== undefined && existsSync(join(here, "machines", machine, "models.yml.example"));
+for (const name of ["config.yml", "autorouter.json", ...(machineModels ? [] : ["models.yml"])]) {
 	const src = join(personal, "profiles/o", name);
 	const dst = join(agentDir, name);
 	if (existsSync(dst) && !force) continue;
@@ -126,6 +171,7 @@ for (const name of ["config.yml", "autorouter.json"]) {
 	console.log(`wrote ${dst}`);
 }
 seedHoncho(agentDir);
+seedApprovals(agentDir);
 seedMachine(agentDir, false);
 const o = ["omp", "--profile", "o"];
 registerMarketplace(o, upstream, upstreamCatalog.name);

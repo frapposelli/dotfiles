@@ -1,0 +1,37 @@
+providers:
+  # Bifrost, the gateway on the inference box (invidia, port 9000), reached over Tailscale by its MagicDNS name. It serves
+  # the box's two Qwen4 models. `bifrost` is omp's built-in Bifrost provider: this entry points it at invidia, and its
+  # discovery also lists the gateway's own ids (see modelOverrides).
+  bifrost:
+    baseUrl: http://invidia:9000/openai/v1
+    api: openai-completions
+    apiKey: BIFROST_API_KEY # environment variable holding a Bifrost virtual key: ~/.config/op/o.env, or the profile's .env
+    compat:
+      supportsDeveloperRole: false
+      # Bifrost passes reasoning_effort on and drops chat_template_kwargs. dana's chat template takes only none, low,
+      # high and xhigh and answers anything else with a 400, so the other levels are mapped onto those.
+      thinkingFormat: openai
+      reasoningDisableMode: none-effort
+      reasoningEffortMap: { minimal: low, medium: high, max: xhigh }
+    models:
+      - id: yosai/dana
+        name: Dana
+        reasoning: true
+        input: [text] # llama-server runs without an mmproj: images get a 500
+        contextWindow: 130048
+        maxTokens: 16384
+      - id: yosai/zuul
+        name: Zuul
+        reasoning: true
+        input: [text]
+        contextWindow: 130048
+        maxTokens: 16384
+    modelOverrides:
+      # Discovery adds Bifrost's ids for the same two servers (dana/dana, dana/yosai/dana, zuul/zuul, zuul/yosai/zuul)
+      # with no limits, so picking one would never compact. They get the limits of the entries above.
+      "dana/*": &qwen4
+        reasoning: true
+        input: [text]
+        contextWindow: 130048
+        maxTokens: 16384
+      "zuul/*": *qwen4

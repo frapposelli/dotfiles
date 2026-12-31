@@ -1,0 +1,57 @@
+# The personal MCP servers' tools run without a prompt: omp asks for MCP tools in every approval mode but yolo, and
+# cubbit's mode always asks. setup-profiles.sh adds these to tools.approval in both profiles' config.yml; a tool a profile
+# already lists keeps its own policy. Keys are exact registered names (no wildcards): a tool a server adds later needs a line.
+tools:
+  approval:
+    # agentboard (installed by `agentboard install omp`)
+    mcp__agentboard_board_block: allow
+    mcp__agentboard_board_claim: allow
+    mcp__agentboard_board_done: allow
+    mcp__agentboard_board_inbox: allow
+    mcp__agentboard_board_next: allow
+    mcp__agentboard_board_note: allow
+    mcp__agentboard_board_plan: allow
+    mcp__agentboard_board_step: allow
+    # honcho (personal/honcho/mcp.json)
+    mcp__honcho_add_messages_to_session: allow
+    mcp__honcho_add_peers_to_session: allow
+    mcp__honcho_add_sessions_to_scope: allow
+    mcp__honcho_chat: allow
+    mcp__honcho_clone_session: allow
+    mcp__honcho_create_conclusions: allow
+    mcp__honcho_create_peer: allow
+    mcp__honcho_create_scope: allow
+    mcp__honcho_create_session: allow
+    mcp__honcho_create_workspace: allow
+    mcp__honcho_delete_conclusion: allow
+    mcp__honcho_delete_session: allow
+    mcp__honcho_get_conclusions: allow
+    mcp__honcho_get_derived_conclusions: allow
+    mcp__honcho_get_dream: allow
+    mcp__honcho_get_metadata: allow
+    mcp__honcho_get_peer_card: allow
+    mcp__honcho_get_peer_context: allow
+    mcp__honcho_get_queue_status: allow
+    mcp__honcho_get_representation: allow
+    mcp__honcho_get_scope_sessions: allow
+    mcp__honcho_get_scope_status: allow
+    mcp__honcho_get_session_context: allow
+    mcp__honcho_get_session_message: allow
+    mcp__honcho_get_session_messages: allow
+    mcp__honcho_get_session_peers: allow
+    mcp__honcho_inspect_session: allow
+    mcp__honcho_inspect_workspace: allow
+    mcp__honcho_list_conclusions: allow
+    mcp__honcho_list_dreams: allow
+    mcp__honcho_list_peers: allow
+    mcp__honcho_list_scopes: allow
+    mcp__honcho_list_sessions: allow
+    mcp__honcho_list_workspaces: allow
+    mcp__honcho_query_conclusions: allow
+    mcp__honcho_remove_peers_from_session: allow
+    mcp__honcho_remove_session_from_scope: allow
+    mcp__honcho_schedule_dream: allow
+    mcp__honcho_search: allow
+    mcp__honcho_set_metadata: allow
+    mcp__honcho_set_peer_card: allow
+    mcp__honcho_workspace_chat: allow
