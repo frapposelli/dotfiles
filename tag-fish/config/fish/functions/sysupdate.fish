@@ -7,6 +7,20 @@ function sysupdate
 	end
 	cd $HOME/.dotfiles
 	git pull
+	# git pull leaves submodules alone: bring the cubbit/harness checkout to the commit the dotfiles pin (a fast-forward;
+	# a checkout already past it stays put). The repository is private, so gh's credentials when gh is there.
+	if test -e omp/cubbit-harness/.git
+		set -l creds
+		command -q gh; and set creds -c credential.helper= -c 'credential.helper=!gh auth git-credential'
+		git $creds submodule update --merge -- omp/cubbit-harness
+	end
+	if command -q omp
+		if command -q toilet
+			toilet -f wideterm "* updating omp"
+		end
+		omp update
+	end
+	# rcup's post-up hook reruns omp/setup-profiles.sh: the cubbit and o profiles, their plugins and the MCP approvals.
 	if command -q rcup
 		rcup
 	end

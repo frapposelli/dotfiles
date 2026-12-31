@@ -27,7 +27,7 @@ env RCRC=$HOME/.dotfiles/rcrc rcup      # first run only: ~/.rcrc doesn't exist 
 | `rcup` | Link everything again (after `git pull` or adding a file). Also runs `hooks/post-up`. |
 | `rcdn` | Remove the links. It removes `~/.rcrc` too, so bring it back with `env RCRC=$HOME/.dotfiles/rcrc rcup`; a bare `rcup` would skip every tagged directory. |
 | `lsrc` | List what would be linked. |
-| `sysupdate` | Fish function: `git pull`, `rcup`, `brew bundle`, upgrade, cleanup. |
+| `sysupdate` | Fish function: `git pull` (with the cubbit harness submodule moved to its pinned commit), `omp update`, `rcup` (which reruns the omp profile setup), `brew bundle`, upgrade, cleanup, `fisher update`, `mise upgrade`. |
 
 ## Layout
 
@@ -61,7 +61,7 @@ Machine-specific or machine-written files are deliberately not tracked: `~/.conf
 
 `omp/` is not linked by rcm (see `EXCLUDES`); `rcup` calls its setup through `hooks/post-up`.
 
-- **`omp/cubbit-harness`**: git submodule of the private `cubbit/harness`. Without access it can't be fetched; setup then skips the profiles. With access: `git submodule update --init`. Update it with `git -C omp/cubbit-harness pull --ff-only`, `sh omp/setup-profiles.sh`, then commit the new pointer.
+- **`omp/cubbit-harness`**: git submodule of the private `cubbit/harness`. Without access it can't be fetched; setup then skips the profiles. With access: `git submodule update --init`. Update it with `git -C omp/cubbit-harness pull --ff-only`, `sh omp/setup-profiles.sh`, then commit the new pointer; `sysupdate` on the other machines then moves their checkout to it and reruns the setup.
 - **`omp/machines/`**: machine-local files, never applied by `rcup`. `sh omp/setup-profiles.sh --machine <name>` copies `machines/<name>/*.example` once into each profile (`AGENTS.md` everywhere, `models.yml` only into `o`, in place of the personal one; cubbit's belongs to the harness). `invidia/` is the inference box's own `AGENTS.md`; `remote/` has the Tailscale provider and the `machine.yml` overlay for other machines. Edit your copies.
 - **`omp/setup-profiles.sh`**: creates two isolated profiles, the `o` shell alias and the `~/.local/bin/osb` link.
   - `cubbit`: upstream installer, untouched, plus the personal plugins and MCP approvals.
