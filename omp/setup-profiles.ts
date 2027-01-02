@@ -6,7 +6,7 @@
 import { YAML } from "bun";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
 const here = import.meta.dir;
 const upstream = join(here, "cubbit-harness");
@@ -62,26 +62,15 @@ function installPlugins(omp: string[], catalog: Catalog, names?: string[]): void
 
 // Honcho second brain, for every profile (personal/honcho, never part of the upstream harness):
 //   mcp.json:  copied once (omp may rewrite it). Its OAuth login lives in the profile's agent.db: run the profile, then /mcp, once.
-//   index.ts:  the recorder extension, kept in sync with the repo copy. It names its agent peer after the profile directory.
-//              Not where `brain` (frapposelli/infra) is installed, which replaces it: both would store everything twice.
-//              Delete it here once every machine has brain.
-//   statusline.yml: appended to the profile's config.yml unless it already has a statusLine, so the extension's status glyph
+//   statusline.yml: appended to the profile's config.yml unless it already has a statusLine, so brain's status glyph
 //              shows inside the status bar (the `status` segment) rather than in a footer row.
+// What records the sessions is `brain` (frapposelli/infra), which has an installer of its own.
 function seedHoncho(agentDir: string): void {
 	mkdirSync(agentDir, { recursive: true });
 	const mcp = join(agentDir, "mcp.json");
 	if (!existsSync(mcp)) {
 		copyFileSync(join(personal, "honcho/mcp.json"), mcp);
 		console.log(`wrote ${mcp}`);
-	}
-	if (!existsSync(join(agentDir, "extensions/brain.ts"))) {
-		const src = join(personal, "honcho/index.ts");
-		const dst = join(agentDir, "extensions/honcho-memory/index.ts");
-		mkdirSync(dirname(dst), { recursive: true });
-		if (!existsSync(dst) || readFileSync(dst, "utf8") !== readFileSync(src, "utf8")) {
-			copyFileSync(src, dst);
-			console.log(`wrote ${dst}`);
-		}
 	}
 	const config = join(agentDir, "config.yml");
 	if (existsSync(config)) {

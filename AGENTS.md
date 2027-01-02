@@ -35,7 +35,7 @@ Personal dotfiles for macOS (Apple silicon), managed with [rcm](https://github.c
 
 - `omp/` is not linked; `omp/setup-profiles.sh` (called by `hooks/post-up`) creates the `cubbit` and `o` profiles under `~/.omp/profiles/`. It is idempotent. It never touches the default profile `~/.omp/agent`.
 - `omp/cubbit-harness` is a **private** submodule (`cubbit/harness`). Never edit it and never push personal files into it: anything personal goes in `omp/personal/`, which setup copies into the profiles.
-- `omp/personal/honcho/` is the Honcho second-brain config (`mcp.json`, recorder extension) seeded into both profiles. A profile with `extensions/brain.ts` (from `brain install`, `frapposelli/infra`) doesn't get the recorder: `brain` replaces it, and both would store everything twice. The extension's peer name comes from its install path (`omp-<profile>`); keep it self-contained, it imports omp internals and can break on upgrades.
+- `omp/personal/honcho/` is the Honcho second-brain config (`mcp.json`, `statusline.yml`) seeded into both profiles. What records the sessions is `brain`, from `frapposelli/infra`: its installer writes `extensions/brain.ts` in each profile, so change it there, not here.
 - Machine-local examples live in `omp/machines/<name>/*.example` and are only applied with `setup-profiles.sh --machine <name>`.
 - Profile files omp writes at runtime (`config.yml`, `mcp.json`) are copied once, not linked, so runtime changes don't dirty the repo.
 
